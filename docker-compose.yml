@@ -1,0 +1,57 @@
+services:
+  mysql:
+    image: mysql:8.4
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_0900_ai_ci
+      --default-time-zone=+00:00
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-raiz-de-desenvolvimento}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-coordena}
+      MYSQL_USER: ${MYSQL_USER:-coordena}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-coordena}
+    ports:
+      - "3306:3306"
+    volumes:
+      - dados-mysql:/var/lib/mysql
+      - ./infra/mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: infra/api.Dockerfile
+    env_file: .env
+    environment:
+      COORDENA_BANCO_URL: mysql+pymysql://${MYSQL_USER:-coordena}:${MYSQL_PASSWORD:-coordena}@mysql:3306/${MYSQL_DATABASE:-coordena}?charset=utf8mb4
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./apps/api:/app
+    depends_on:
+      mysql:
+        condition: service_healthy
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+
+  web:
+    build:
+      context: .
+      dockerfile: infra/web.Dockerfile
+    ports:
+      - "4200:4200"
+    volumes:
+      - ./apps/web:/app
+      - nodemodules-web:/app/node_modules
+    depends_on:
+      - api
+    command: sh -c "npm install && npx ng serve --host 0.0.0.0 --port 4200"
+
+volumes:
+  dados-mysql:
+  nodemodules-web:

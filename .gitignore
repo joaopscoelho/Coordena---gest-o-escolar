@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+*.tsbuildinfo
+
+# Ambiente e segredos
+.env
+.env.local
+*.pem
+chaves-vapid.json
+*.sqlite
+*.db
+
+# Dados reais nunca entram no repositorio (LGPD)
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+!docs/exemplos/*.csv
+dados-reais/
+
+# Sistema operacional e editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

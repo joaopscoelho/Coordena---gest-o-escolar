@@ -1,0 +1,134 @@
+# Coordena
+
+Aplicativo de comunicação da equipe e acompanhamento de frequência para escolas da
+rede estadual de Minas Gerais. Instalável no celular (PWA), com cara de aplicativo
+de mensagens.
+
+O documento de escopo completo está em [`docs/escopo.md`](docs/escopo.md); as decisões
+técnicas e o porquê de cada uma estão em [`docs/decisoes.md`](docs/decisoes.md).
+
+**Fase atual: 0 (Base).** Já funciona a entrada com a conta institucional do Google,
+a aprovação de usuários pela direção, os perfis de acesso, o cadastro de turmas pelo
+código da SEE-MG, o cadastro de alunos e a trilha de auditoria. As regras de frequência
+previstas na legislação (RN01 a RN08) já estão codificadas e cobertas por testes,
+prontas para a fase 2.
+
+## Como rodar
+
+### Com Docker (caminho mais curto)
+
+```bash
+cp .env.example .env     # preencha COORDENA_GOOGLE_CLIENT_ID e COORDENA_EMAILS_DIRECAO
+docker compose up --build
+```
+
+- App: <http://localhost:4200>
+- API e documentação interativa: <http://localhost:8000/docs>
+- Banco: MySQL em `localhost:3306`
+
+As migrações rodam sozinhas quando a API sobe. Para criar dados fictícios de
+desenvolvimento (uma escola, três turmas, equipe e alunos inventados):
+
+```bash
+make semear
+```
+
+### Sem Docker
+
+```bash
+# API
+cd apps/api
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+export COORDENA_BANCO_URL="mysql+pymysql://coordena:coordena@localhost:3306/coordena?charset=utf8mb4"
+alembic upgrade head
+uvicorn app.main:app --reload
+
+# Web (em outro terminal)
+cd apps/web
+npm install
+npm start
+```
+
+## Entrada com o Google
+
+A entrada usa OpenID Connect: o navegador obtém o ID token do Google e a API valida a
+assinatura, o público e o domínio institucional antes de abrir a sessão.
+
+1. No [Google Cloud Console](https://console.cloud.google.com/apis/credentials), crie um
+   **ID do cliente OAuth** do tipo *Aplicativo da Web*.
+2. Em origens JavaScript autorizadas, inclua `http://localhost:4200` (e o endereço de
+   produção quando houver).
+3. Coloque o client ID em dois lugares:
+   - `.env` → `COORDENA_GOOGLE_CLIENT_ID`
+   - `apps/web/src/ambiente/ambiente.ts` → `googleClientId`
+4. Em `.env`, ajuste `COORDENA_DOMINIOS_AUTORIZADOS` para o domínio da rede e coloque o
+   seu e-mail em `COORDENA_EMAILS_DIRECAO` — assim o primeiro acesso já entra como
+   direção e consegue aprovar os demais.
+
+Enquanto o app não estiver liberado no Google Workspace da SEE-MG, a entrada funciona com
+contas de um domínio de teste que você controle (ver `docs/escopo.md`, seção 11).
+
+## Estrutura
+
+```
+apps/api/        FastAPI, SQLAlchemy 2, Alembic
+  app/core/      configuração, segurança da sessão, perfis, auditoria, dependências
+  app/modelos/   tabelas do banco
+  app/rotas/     endpoints REST
+  app/dominio/   regras de frequência (RN01 a RN08), sem banco e sem framework
+  app/servicos/  validação do token do Google, leitura do código de turma
+  migracoes/     migrações do Alembic
+  testes/        pytest (70 testes)
+apps/web/        Angular 22, standalone, signals, change detection sem zone.js, PWA
+  src/app/nucleo/    sessão, cliente da API, guardas de rota, formatações
+  src/app/paginas/   entrada, aguardando liberação, início, turmas, equipe, conta
+  src/app/layout/    casca do app com a barra inferior
+infra/           Dockerfiles e inicialização do MySQL
+docs/            escopo, decisões e modelo de dados
+```
+
+## Comandos úteis
+
+| Comando | O que faz |
+|---|---|
+| `make subir` | sobe tudo com Docker Compose |
+| `make testes` | roda os testes da API e do web |
+| `make lint` | confere lint e formatação |
+| `make migrar` | aplica as migrações |
+| `make nova-migracao m="texto"` | cria uma migração a partir dos modelos |
+| `make semear` | gera os dados fictícios de desenvolvimento |
+
+## Perfis de acesso
+
+| Perfil | Vê | Pode fazer |
+|---|---|---|
+| Direção | tudo | aprovar usuários, gerir turmas, e tudo o que vem nas próximas fases |
+| Especialista | frequência de todas as turmas | busca ativa, faltas justificadas, registros |
+| Secretaria | frequência de todas as turmas | importar planilhas, cadastrar turmas e alunos |
+| Professor | só as turmas em que leciona | conversas, confirmar leitura, registros |
+
+Quem entra pela primeira vez fica com perfil **pendente** e sem acesso a dado nenhum até
+a direção liberar.
+
+## Dados pessoais (LGPD)
+
+O sistema lida com dados de menores e, nas faltas justificadas, com dados de saúde.
+Três regras valem desde já:
+
+- **Nenhum dado real** entra no repositório, nos testes ou em ambiente de demonstração.
+  Para desenvolver, use `make semear`, que cria pessoas inventadas.
+- Toda leitura de ficha de aluno e toda alteração de cadastro vai para a tabela
+  `auditoria`, com quem fez, quando e de qual endereço.
+- O motivo e o documento de uma falta justificada ficam visíveis apenas para direção,
+  especialista e secretaria. O professor vê que a falta foi justificada, nunca o motivo.
+
+## Próximas fases
+
+| Fase | Conteúdo |
+|---|---|
+| 1 | Conversas em tempo real, grupos por turma, comunicados com confirmação, push |
+| 2 | Importação das planilhas (relatório completo e lista de busca ativa), gráficos, alertas, ficha do aluno, lista do Conselho Tutelar |
+| 3 | Faltas justificadas com documento, calendário letivo e eventos |
+| 4 | Arquivos do Drive da escola com as permissões de cada pessoa |
+| 5 | Piloto em uma escola, 2 ou 3 turmas, um trimestre |
