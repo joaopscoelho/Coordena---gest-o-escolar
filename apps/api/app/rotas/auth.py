@@ -34,6 +34,7 @@ from app.esquemas.comuns import (
 )
 from app.modelos.escola import Escola
 from app.modelos.usuario import Usuario
+from app.servicos import conversas as servico_de_conversas
 from app.servicos.google import (
     TokenGoogleInvalido,
     VerificadorGoogle,
@@ -169,6 +170,8 @@ def entrar_com_google(
         )
 
     marcar_acesso(sessao, usuario)
+    # RF05 - o canal de comunicados e os grupos das turmas aparecem sozinhos.
+    servico_de_conversas.sincronizar_conversas(sessao, usuario)
     auditoria.registrar(
         sessao,
         usuario_id=usuario.id,

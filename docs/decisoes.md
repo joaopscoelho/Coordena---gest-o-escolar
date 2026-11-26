@@ -91,3 +91,48 @@ no iPhone, desde que adicionado à tela de início (iOS 16.4 ou mais novo).
 A tabela `auditoria` registra leitura de ficha de aluno, mudança de cadastro e tentativa
 de entrada recusada. Em sistema que lida com dado de menor e de saúde, auditoria não é
 item para depois: é o que permite responder quem viu o quê, caso alguém pergunte.
+
+## D13 — Fixar e silenciar são de cada pessoa, não da conversa
+
+A seção 8 do escopo colocava `fixada` na tabela `conversa`. Na prática, fixar uma
+conversa no alto da lista é escolha de quem usa o app: a direção quer o canal de
+comunicados fixado, o professor quer a conversa da turma dele. Os dois campos
+ficam em `conversa_membro`, junto de `ultima_leitura_em`.
+
+## D14 — Comunicado em tabela própria, não dentro de `conteudo_json`
+
+Um comunicado é uma mensagem no canal da direção, e o texto fica em
+`mensagem.conteudo_json` como em qualquer mensagem. Mas título, prazo, pedido de
+confirmação e urgência vão para a tabela `comunicado`: são campos consultados em
+lista ("o que ainda falta confirmar?", "o que vence esta semana?"), e consultar
+dentro de JSON seria lento e dependente do dialeto do banco.
+
+## D15 — Uma fila por conexão no WebSocket
+
+As rotas do FastAPI são síncronas e rodam numa thread do pool; o WebSocket vive no
+laço de eventos. Para publicar um evento a partir de uma rota, o gerenciador
+guarda uma referência ao laço e usa `call_soon_threadsafe` para empurrar o evento
+na fila daquela conexão. Cada conexão tem fila própria, com limite: se um aparelho
+travar, o evento é descartado para aquele aparelho e os outros seguem recebendo.
+
+Quando a escola precisar de mais de um processo da API, isso vira um canal de
+publicação no Redis. A interface do gerenciador não muda.
+
+## D16 — Push no formato que o service worker do Angular entende
+
+O servidor manda `{"notification": {...}}`, com `onActionClick`, em vez de um JSON
+próprio. É o formato que o `ngsw-worker.js` do Angular exibe sozinho e cuja
+configuração faz o toque na notificação abrir o app na tela certa — sem escrever e
+manter um service worker à mão.
+
+O silêncio combinado (nada das 19h às 7h nem no fim de semana, exceto comunicado
+urgente) é uma função pura, `deve_notificar_agora`, testada sem rede e sem banco:
+é a regra que, se falhar, acorda a equipe de madrugada.
+
+## D17 — Anexo passa pela API, arquivo do Drive não
+
+Anexo enviado do aparelho é gravado pelo servidor e servido por uma rota que
+confere se quem pede participa da conversa. Arquivo do Drive é o contrário: o
+navegador fala direto com o Google, com a conta de cada pessoa (D08). São dois
+caminhos diferentes de propósito — o primeiro é conteúdo do app, o segundo é
+conteúdo da escola, cuja permissão não é nossa para conceder.

@@ -19,6 +19,8 @@ export class ErroDeApi extends Error {
 const MENSAGENS_PADRAO: Record<number, string> = {
   0: 'Não consegui falar com o servidor. Verifique a sua conexão.',
   403: 'Você não tem acesso a esta parte do sistema.',
+  413: 'O arquivo é grande demais.',
+  415: 'Esse tipo de arquivo não é aceito.',
   404: 'Não encontrei o que você pediu.',
   409: 'Isso já existe aqui.',
   429: 'Muitas tentativas. Espere um instante.',
@@ -39,6 +41,21 @@ export class Api {
 
   patch<T>(caminho: string, corpo: unknown): Observable<T> {
     return this.http.patch<T>(this.url(caminho), corpo).pipe(catchError(traduzirErro));
+  }
+
+  put<T>(caminho: string, corpo: unknown): Observable<T> {
+    return this.http.put<T>(this.url(caminho), corpo).pipe(catchError(traduzirErro));
+  }
+
+  delete<T>(caminho: string): Observable<T> {
+    return this.http.delete<T>(this.url(caminho)).pipe(catchError(traduzirErro));
+  }
+
+  /** Envio de arquivo (RF06): o navegador monta o multipart. */
+  enviarArquivo<T>(caminho: string, arquivo: File): Observable<T> {
+    const corpo = new FormData();
+    corpo.append('arquivo', arquivo, arquivo.name);
+    return this.http.post<T>(this.url(caminho), corpo).pipe(catchError(traduzirErro));
   }
 
   private url(caminho: string): string {

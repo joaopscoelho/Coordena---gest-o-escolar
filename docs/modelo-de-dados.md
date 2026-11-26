@@ -3,7 +3,9 @@
 O destino é o modelo da seção 8 do escopo. Cada fase cria só as tabelas de que precisa,
 com uma migração do Alembic por fase.
 
-## O que já existe (fase 0, migração `0001_base`)
+## O que já existe
+
+### Fase 0 — migração `0001_base`
 
 | Tabela | Para que serve |
 |---|---|
@@ -14,21 +16,31 @@ com uma migração do Alembic por fase.
 | `aluno` | dados mínimos do aluno: matrícula, nome, turma, Pé-de-Meia |
 | `auditoria` | quem leu e quem alterou o quê, quando e de qual endereço |
 
+### Fase 1 — migração `0002_conversas`
+
+| Tabela | Para que serve |
+|---|---|
+| `conversa` | canal de comunicados, grupo da equipe, grupo de turma ou conversa individual |
+| `conversa_membro` | quem participa, com `ultima_leitura_em`, `silenciada` e `fixada` (ver D13) |
+| `mensagem` | o que foi dito; `conteudo_json` muda conforme o tipo |
+| `comunicado` | título, prazo, pedido de confirmação e urgência de um comunicado (ver D14) |
+| `mensagem_status` | entregue e lido, por pessoa (RF07) |
+| `comunicado_leitura` | confirmação explícita de leitura e data do lembrete (RF11) |
+| `anexo` | arquivo enviado do aparelho; a mesma tabela servirá o documento de justificativa |
+| `aviso` | central de avisos (RF37) |
+| `push_inscricao` | aparelhos inscritos para notificação |
+| `preferencia_notificacao` | silêncio noturno, fim de semana e resumo diário, por pessoa |
+
+Duas diferenças em relação à seção 8 do escopo, ambas explicadas em
+[`decisoes.md`](decisoes.md): `fixada` saiu de `conversa` para `conversa_membro`
+(D13) e o comunicado ganhou tabela própria (D14).
+
+A participação nas conversas não é cadastrada à mão: `app/servicos/conversas.py`
+recalcula quem entra no canal e nos grupos de turma a partir do perfil e da
+atribuição de aulas, na entrada de cada pessoa e quando a direção muda perfil ou
+turmas.
+
 ## O que entra nas próximas fases
-
-### Fase 1 — conversas
-
-```
-conversa(id, escola_id, tipo[canal|grupo|turma|individual], nome, turma_id NULL, fixada)
-conversa_membro(conversa_id, usuario_id, ultima_leitura_em, silenciada)
-mensagem(id, conversa_id, autor_id NULL, tipo[texto|arquivo_drive|anexo|registro|alerta|sistema],
-         conteudo_json, criada_em, editada_em)
-mensagem_status(mensagem_id, usuario_id, entregue_em, lida_em)
-comunicado_leitura(mensagem_id, usuario_id, confirmado_em)
-anexo(id, mensagem_id, nome, tamanho, tipo_mime, caminho_storage)
-aviso(id, usuario_id, tipo, texto, link_json, lido_em, criado_em)
-push_inscricao(id, usuario_id, endpoint, chaves_json, criado_em)
-```
 
 ### Fase 2 — frequência
 

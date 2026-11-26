@@ -25,10 +25,10 @@ interface Modulo {
     </p>
 
     <section class="cartao destaque">
-      <h2>Fase 0 no ar</h2>
+      <h2>Fase 1 no ar</h2>
       <p>
-        A base está funcionando: entrada com a conta da escola, perfis, turmas e registro de
-        auditoria. As próximas fases entram por cima disso, sem refazer o que já existe.
+        Já funcionam as conversas da equipe em tempo real, os grupos por turma, os comunicados com
+        confirmação de leitura e os avisos. A frequência entra na próxima fase.
       </p>
     </section>
 
@@ -109,9 +109,17 @@ export class Inicio {
     },
     {
       titulo: 'Conversas',
-      descricao: 'Mensagens da equipe, grupo por turma e comunicados com confirmação de leitura.',
+      descricao: 'Mensagens da equipe, grupo por turma e registros sobre alunos.',
       fase: 'Fase 1',
-      pronto: false,
+      pronto: true,
+      caminho: '/conversas',
+    },
+    {
+      titulo: 'Comunicados',
+      descricao: 'Comunicado oficial da direção, com prazo e confirmação de leitura.',
+      fase: 'Fase 1',
+      pronto: true,
+      caminho: '/comunicados',
     },
     {
       titulo: 'Frequência',

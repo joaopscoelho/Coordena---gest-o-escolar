@@ -15,6 +15,7 @@ from app.core.tempo import agora_utc
 from app.esquemas.comuns import UsuarioAtualizar, UsuarioResumo
 from app.modelos.turma import Turma, UsuarioTurma
 from app.modelos.usuario import Usuario
+from app.servicos import conversas as servico_de_conversas
 
 rotas = APIRouter(prefix="/usuarios", tags=["usuarios"])
 
@@ -119,6 +120,9 @@ def atualizar(
 
     sessao.add(usuario)
     sessao.flush()
+    sessao.refresh(usuario)
+    # Mudou perfil ou turmas: refaz a participacao nas conversas (RF05).
+    servico_de_conversas.sincronizar_conversas(sessao, usuario)
     auditoria.registrar(
         sessao,
         usuario_id=quem_aprova.id,

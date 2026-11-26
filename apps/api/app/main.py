@@ -1,5 +1,7 @@
 """Coordena - aplicacao FastAPI."""
 
+import asyncio
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
 from fastapi import FastAPI, Request
@@ -15,11 +17,33 @@ from app.core.seguranca import (
     gerar_token_csrf,
     ler_token_sessao,
 )
-from app.rotas import alunos, auth, saude, turmas, usuarios
+from app.rotas import (
+    alunos,
+    anexos,
+    auth,
+    avisos,
+    comunicados,
+    conversas,
+    saude,
+    turmas,
+    usuarios,
+    ws,
+)
+from app.tempo_real import tempo_real
 
 config = obter_config()
 
+
+@asynccontextmanager
+async def ciclo_de_vida(app: FastAPI):
+    """O gerenciador de tempo real precisa do laço de eventos para publicar
+    eventos a partir das rotas, que rodam em threads."""
+    tempo_real.registrar_laco(asyncio.get_running_loop())
+    yield
+
+
 app = FastAPI(
+    lifespan=ciclo_de_vida,
     title="Coordena",
     description=(
         "Comunicacao da equipe e acompanhamento de frequencia para escolas da "
@@ -83,3 +107,8 @@ app.include_router(auth.rotas)
 app.include_router(turmas.rotas)
 app.include_router(alunos.rotas)
 app.include_router(usuarios.rotas)
+app.include_router(conversas.rotas)
+app.include_router(comunicados.rotas)
+app.include_router(anexos.rotas)
+app.include_router(avisos.rotas)
+app.include_router(ws.rotas)

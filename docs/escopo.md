@@ -2,7 +2,7 @@
 
 > Aplicativo de comunicação e acompanhamento de frequência para escolas da rede estadual de Minas Gerais.
 > Protótipo aprovado pela equipe: https://claude.ai/artifact/XzHiHkTGkWL6SPHiT9zJBW
-> Documento base para o desenvolvimento. Versão 1.1 (25/11/2026) — nome definido como **Coordena** e fase 0 implementada.
+> Documento base para o desenvolvimento. Versão 1.2 (26/11/2026) — nome definido como **Coordena**; fases 0 e 1 implementadas.
 
 ---
 
@@ -28,9 +28,9 @@ Um app web instalável no celular (PWA), com cara de aplicativo de mensagens, qu
 | Front-end | Angular 22 + PWA | Componentes standalone, Signals, change detection sem zone.js, SheetJS para ler Excel no navegador (fase 2) |
 | Back-end | FastAPI (Python 3.12+) | Pydantic v2, SQLAlchemy 2, Alembic para migrações |
 | Banco | MySQL 8.4 | `utf8mb4`, UTC no banco e fuso `America/Sao_Paulo` tratado na aplicação |
-| Tempo real | WebSocket no FastAPI | Entrega de mensagens, digitando, confirmações de leitura (fase 1) |
-| Notificações | Web Push (VAPID, `pywebpush`) | No iPhone, só com o app adicionado à tela de início (iOS 16.4+) |
-| Arquivos do app | Armazenamento de objetos compatível com S3 (ou disco no início) | Anexos de mensagens e documentos de faltas justificadas |
+| Tempo real | WebSocket no FastAPI | Entrega de mensagens, digitando, confirmações de leitura |
+| Notificações | Web Push (VAPID, `pywebpush`) | No iPhone, só com o app adicionado à tela de início (iOS 16.4+). Chaves: `python -m app.vapid` |
+| Arquivos do app | Disco hoje, armazenamento compatível com S3 depois | Anexos de mensagens e documentos de faltas justificadas; trocar só a função que grava |
 | Autenticação | Login com Google (OpenID Connect) | O back-end valida o ID token e emite a sessão do app em cookie `HttpOnly` |
 | Drive | Google Drive API chamada do navegador, com o token de cada pessoa | Os arquivos não passam pelo servidor |
 | Infra de desenvolvimento | Docker Compose (api, web, mysql) | CI no GitHub Actions |
@@ -58,16 +58,16 @@ Legenda: ✅ implementado · ⏳ fase seguinte.
 - ✅ RF03: Sessão com expiração e renovação; sair em todos os dispositivos.
 
 ### 5.2 Conversas (mensageria própria)
-- ⏳ RF04: Lista de conversas com busca, filtros (todas, não lidas, turmas, pessoas), fixadas e contagem de não lidas.
-- ⏳ RF05: Tipos de conversa: canal de comunicados da direção (só a direção publica), grupos da equipe, grupo por turma (criado a partir da atribuição de aulas, sem alunos) e conversa individual.
-- ⏳ RF06: Mensagens com texto, anexo do dispositivo, link de arquivo do Drive e registro sobre aluno.
-- ⏳ RF07: Status enviado, entregue e lido; indicador de digitando.
+- ✅ RF04: Lista de conversas com busca, filtros (todas, não lidas, turmas, pessoas), fixadas e contagem de não lidas.
+- ✅ RF05: Tipos de conversa: canal de comunicados da direção (só a direção publica), grupos da equipe, grupo por turma (criado a partir da atribuição de aulas, sem alunos) e conversa individual.
+- ✅ RF06: Mensagens com texto, anexo do dispositivo e registro sobre aluno. *(o link de arquivo do Drive fica para a fase 4, junto da navegação no Drive)*
+- ✅ RF07: Status enviado, entregue e lido; indicador de digitando, pelo WebSocket.
 - ⏳ RF08: Ao compartilhar arquivo do Drive, avisar quem da conversa não tem acesso e permitir dar acesso de leitura (se quem compartilha for editor).
 - ⏳ RF09: Pedido de acesso a arquivo, que chega a quem gerencia a pasta.
 
 ### 5.3 Comunicados
-- ⏳ RF10: Comunicado com título, texto, prazo opcional e opção de pedir confirmação de leitura.
-- ⏳ RF11: Direção vê quem confirmou, quem falta e manda lembrete.
+- ✅ RF10: Comunicado com título, texto, prazo opcional e opção de pedir confirmação de leitura.
+- ✅ RF11: Direção vê quem confirmou, quem falta e manda lembrete.
 
 ### 5.4 Frequência
 - ⏳ RF12: Indicadores: frequência média, abaixo de 75%, faltas acima de 7,5%, Pé-de-Meia em risco, faltas justificadas.
@@ -107,8 +107,8 @@ Legenda: ✅ implementado · ⏳ fase seguinte.
 - ⏳ RF36: Busca, abrir no Drive, compartilhar em conversa, ver quem tem acesso.
 
 ### 5.9 Avisos e notificações
-- ⏳ RF37: Central de avisos: comunicados pendentes, alertas das turmas, menções, pedidos de acesso, eventos próximos.
-- ⏳ RF38: Notificação push; silenciar das 19h às 7h e nos fins de semana (exceto comunicado urgente); resumo diário opcional.
+- ✅ RF37: Central de avisos: comunicados pendentes, mensagens e menções. *(alertas de turma entram na fase 2, pedidos de acesso na fase 4 e eventos na fase 3)*
+- ✅ RF38: Notificação push; silenciar das 19h às 7h e nos fins de semana (exceto comunicado urgente). *(a preferência de resumo diário já é guardada; o envio do resumo depende de um agendador no servidor, que entra junto da implantação)*
 
 ## 6. Regras de negócio
 
@@ -160,6 +160,21 @@ GET    /turmas                      POST /turmas              PATCH /turmas/{id}
 GET    /alunos?turma=&q=            POST /alunos              PATCH /alunos/{id}
 GET    /alunos/{id}
 GET    /saude
+
+GET    /conversas?q=&tipo=&nao_lidas=   POST /conversas
+GET    /conversas/{id}                  PATCH /conversas/{id}       (fixar, silenciar)
+GET    /conversas/{id}/mensagens?antes_de=&limite=
+POST   /conversas/{id}/mensagens        POST /conversas/{id}/leitura
+POST   /anexos                          GET  /anexos/{id}
+GET    /comunicados                     POST /comunicados
+POST   /comunicados/{id}/confirmacao    GET  /comunicados/{id}/leituras
+POST   /comunicados/{id}/lembrete
+GET    /avisos                          GET  /avisos/contagem
+POST   /avisos/lidos                    POST /avisos/{id}/lido
+GET    /push/chave-publica              POST/DELETE /push/inscricoes
+GET/PUT /push/preferencias
+WS     /ws                          eventos: conectado, mensagem.nova, mensagem.status,
+                                    digitando, aviso.novo, conversa.atualizada
 ```
 
 A documentação interativa fica em `/docs` quando a API não está em produção.
@@ -196,7 +211,7 @@ Enquanto a liberação não vier, o desenvolvimento roda com um client ID própr
 | Fase | Conteúdo | Situação |
 |---|---|---|
 | 0. Base | Repositório, Docker Compose, CI, autenticação Google, perfis, cadastro de turmas e usuários | ✅ entregue |
-| 1. Conversas | Mensageria em tempo real, grupos por turma, comunicados com confirmação, avisos e push | a fazer |
+| 1. Conversas | Mensageria em tempo real, grupos por turma, comunicados com confirmação, avisos e push | ✅ entregue |
 | 2. Frequência | Importação (dois tipos), gráficos, alertas, ficha do aluno, busca ativa, lista do Conselho Tutelar | a fazer |
 | 3. Justificadas e calendário | Faltas justificadas com documento, calendário letivo e eventos | a fazer |
 | 4. Drive | Navegação com permissões, compartilhamento em conversa, pedidos de acesso | a fazer |

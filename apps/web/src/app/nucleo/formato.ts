@@ -68,3 +68,31 @@ export function iniciais(nome: string): string {
   }
   return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
 }
+
+export function tamanhoDeArquivo(bytes: number | null | undefined): string {
+  if (!bytes || bytes < 0) {
+    return '—';
+  }
+  if (bytes >= 1024 * 1024) {
+    return `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
+  }
+  return `${Math.max(Math.round(bytes / 1024), 1)} kB`;
+}
+
+/**
+ * Tique de recibo da mensagem (RF07): enviada, alguém leu, todos leram.
+ * Segue a convenção que a equipe já conhece dos aplicativos de mensagem.
+ */
+export function tiqueDeRecibo(
+  lidas: number | null | undefined,
+  destinatarios: number | null | undefined,
+): string {
+  if (!destinatarios) {
+    return '';
+  }
+  const quantas = lidas ?? 0;
+  if (quantas >= destinatarios) {
+    return '✓✓';
+  }
+  return quantas > 0 ? '✓·' : '✓';
+}

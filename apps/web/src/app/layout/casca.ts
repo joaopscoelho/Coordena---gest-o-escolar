@@ -1,21 +1,28 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 
+import { Api } from '../nucleo/api';
+import { Avisos } from '../nucleo/avisos';
 import { iniciais } from '../nucleo/formato';
+import { Conversa } from '../nucleo/modelos';
 import { Sessao } from '../nucleo/sessao';
+import { TempoReal } from '../nucleo/tempo-real';
 
 interface ItemDaBarra {
   caminho: string;
   rotulo: string;
   icone: string;
   capacidade?: string;
+  selo?: 'conversas' | 'avisos';
 }
 
 const ITENS: ItemDaBarra[] = [
-  { caminho: '/', rotulo: 'Início', icone: '◉' },
+  { caminho: '/conversas', rotulo: 'Conversas', icone: '◉', selo: 'conversas' },
+  { caminho: '/comunicados', rotulo: 'Comunicados', icone: '◆' },
+  { caminho: '/avisos', rotulo: 'Avisos', icone: '◷', selo: 'avisos' },
   { caminho: '/turmas', rotulo: 'Turmas', icone: '◫' },
   { caminho: '/equipe', rotulo: 'Equipe', icone: '◇', capacidade: 'usuarios.aprovar' },
-  { caminho: '/conta', rotulo: 'Conta', icone: '○' },
 ];
 
 @Component({
@@ -25,13 +32,13 @@ const ITENS: ItemDaBarra[] = [
     <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 
     <header>
-      <div class="identidade">
+      <a class="identidade" routerLink="/">
         <span class="marca" aria-hidden="true">≡</span>
-        <div>
-          <p class="nome-do-app">Coordena</p>
-          <p class="nome-da-escola">{{ sessao.usuario()?.escola.nome }}</p>
-        </div>
-      </div>
+        <span>
+          <span class="nome-do-app">Coordena</span>
+          <span class="nome-da-escola">{{ sessao.usuario()?.escola.nome }}</span>
+        </span>
+      </a>
       <a routerLink="/conta" class="avatar" [attr.aria-label]="'Minha conta'">
         {{ sigla() }}
       </a>
@@ -48,7 +55,12 @@ const ITENS: ItemDaBarra[] = [
           routerLinkActive="ativo"
           [routerLinkActiveOptions]="{ exact: item.caminho === '/' }"
         >
-          <span class="icone" aria-hidden="true">{{ item.icone }}</span>
+          <span class="icone" aria-hidden="true">
+            {{ item.icone }}
+            @if (contagem(item) > 0) {
+              <span class="selo">{{ contagem(item) > 99 ? '99+' : contagem(item) }}</span>
+            }
+          </span>
           <span class="rotulo">{{ item.rotulo }}</span>
         </a>
       }
@@ -93,6 +105,13 @@ const ITENS: ItemDaBarra[] = [
       align-items: center;
       gap: 0.7rem;
       min-width: 0;
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .identidade > span {
+      display: grid;
+      min-width: 0;
     }
 
     .marca {
@@ -106,13 +125,11 @@ const ITENS: ItemDaBarra[] = [
     }
 
     .nome-do-app {
-      margin: 0;
       font-weight: 700;
       letter-spacing: -0.01em;
     }
 
     .nome-da-escola {
-      margin: 0;
       font-size: 0.78rem;
       opacity: 0.85;
       white-space: nowrap;
@@ -172,8 +189,30 @@ const ITENS: ItemDaBarra[] = [
     }
 
     nav .icone {
+      position: relative;
       font-size: 1.25rem;
       line-height: 1;
+    }
+
+    nav .selo {
+      position: absolute;
+      top: -6px;
+      left: 60%;
+      min-width: 17px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--alerta);
+      color: #fff;
+      font-size: 0.62rem;
+      font-weight: 700;
+      line-height: 17px;
+      text-align: center;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      nav .selo {
+        color: #2a0e07;
+      }
     }
 
     @media (min-width: 720px) {
@@ -194,6 +233,41 @@ const ITENS: ItemDaBarra[] = [
 })
 export class Casca {
   protected readonly sessao = inject(Sessao);
+  private readonly api = inject(Api);
+  private readonly avisos = inject(Avisos);
+  private readonly tempoReal = inject(TempoReal);
+
+  private readonly conversasNaoLidas = signal(0);
+
+  constructor() {
+    // O canal de tempo real fica aberto enquanto o app estiver na tela (RF07).
+    this.tempoReal.ligar();
+    this.tempoReal.ao('mensagem.nova', () => void this.atualizarSelos());
+    this.tempoReal.ao('aviso.novo', () => void this.atualizarSelos());
+    void this.atualizarSelos();
+  }
+
+  private async atualizarSelos(): Promise<void> {
+    await this.avisos.contar();
+    try {
+      const conversas = await firstValueFrom(this.api.get<Conversa[]>('/conversas'));
+      this.conversasNaoLidas.set(
+        conversas.reduce((total, conversa) => total + conversa.nao_lidas, 0),
+      );
+    } catch {
+      // Sem rede: mantém o número anterior.
+    }
+  }
+
+  protected contagem(item: ItemDaBarra): number {
+    if (item.selo === 'conversas') {
+      return this.conversasNaoLidas();
+    }
+    if (item.selo === 'avisos') {
+      return this.avisos.naoLidos();
+    }
+    return 0;
+  }
 
   protected readonly sigla = computed(() => {
     const usuario = this.sessao.usuario();

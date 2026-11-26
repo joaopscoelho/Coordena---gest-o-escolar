@@ -1,11 +1,14 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 
 import { desdeQuando, horaCurta } from '../nucleo/formato';
-import { NOME_DO_PERFIL } from '../nucleo/modelos';
+import { NOME_DO_PERFIL, PreferenciaDeNotificacao } from '../nucleo/modelos';
+import { Push } from '../nucleo/push';
 import { Sessao } from '../nucleo/sessao';
 
 @Component({
   selector: 'co-conta',
+  imports: [FormsModule],
   template: `
     <h1>Minha conta</h1>
 
@@ -37,6 +40,62 @@ import { Sessao } from '../nucleo/sessao';
             <li class="ajuda">Nada liberado ainda.</li>
           }
         </ul>
+      </section>
+
+      <section class="cartao">
+        <h2>Notificações</h2>
+        @if (push.erro()) {
+          <p class="aviso atencao" role="alert">{{ push.erro() }}</p>
+        }
+
+        <label class="opcao">
+          <input
+            type="checkbox"
+            name="push"
+            [checked]="push.inscrito()"
+            (change)="alternarPush()"
+          />
+          <span>Receber notificação neste aparelho</span>
+        </label>
+        <p class="detalhe">
+          No iPhone, as notificações só chegam com o app adicionado à tela de início.
+        </p>
+
+        @let escolha = preferencia();
+        @if (escolha) {
+          <label class="opcao">
+            <input
+              type="checkbox"
+              name="silencio-noturno"
+              [ngModel]="escolha.silencio_noturno"
+              (ngModelChange)="salvar({ silencio_noturno: $event })"
+            />
+            <span>
+              Silêncio das {{ escolha.hora_inicio_silencio }}h às {{ escolha.hora_fim_silencio }}h
+            </span>
+          </label>
+          <label class="opcao">
+            <input
+              type="checkbox"
+              name="silencio-fim-de-semana"
+              [ngModel]="escolha.silencio_fim_de_semana"
+              (ngModelChange)="salvar({ silencio_fim_de_semana: $event })"
+            />
+            <span>Silêncio nos fins de semana</span>
+          </label>
+          <label class="opcao">
+            <input
+              type="checkbox"
+              name="resumo"
+              [ngModel]="escolha.resumo_diario"
+              (ngModelChange)="salvar({ resumo_diario: $event })"
+            />
+            <span>Resumo diário em vez de aviso a cada mensagem</span>
+          </label>
+          <p class="detalhe">
+            Comunicado marcado como urgente pela direção chega mesmo no silêncio.
+          </p>
+        }
       </section>
 
       <section class="cartao">
@@ -95,11 +154,55 @@ import { Sessao } from '../nucleo/sessao';
       gap: 0.6rem;
       margin-top: 0.75rem;
     }
+
+    .opcao {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.55rem;
+      margin-bottom: 0.6rem;
+      font-weight: 500;
+      color: var(--texto);
+      font-size: 0.92rem;
+    }
+
+    .opcao input {
+      width: auto;
+      min-height: auto;
+      margin-top: 0.15rem;
+      accent-color: var(--primaria);
+    }
   `,
 })
 export class Conta {
   protected readonly sessao = inject(Sessao);
+  protected readonly push = inject(Push);
   protected readonly saindo = signal(false);
+  protected readonly preferencia = signal<PreferenciaDeNotificacao | null>(null);
+
+  constructor() {
+    void this.push.verificarInscricao();
+    void this.carregarPreferencia();
+  }
+
+  private async carregarPreferencia(): Promise<void> {
+    try {
+      this.preferencia.set(await this.push.preferencias());
+    } catch {
+      // Sem conexão: a seção de notificações fica fora da tela.
+    }
+  }
+
+  protected async alternarPush(): Promise<void> {
+    if (this.push.inscrito()) {
+      await this.push.desativar();
+    } else {
+      await this.push.ativar();
+    }
+  }
+
+  protected async salvar(mudancas: Partial<PreferenciaDeNotificacao>): Promise<void> {
+    this.preferencia.set(await this.push.salvarPreferencias(mudancas));
+  }
 
   protected readonly nomeDoPerfil = computed(() => {
     const perfil = this.sessao.usuario()?.perfil;

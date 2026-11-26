@@ -6,6 +6,7 @@ de mentira, para nao depender de rede.
 """
 
 import os
+import tempfile
 
 os.environ.update(
     COORDENA_AMBIENTE="teste",
@@ -17,6 +18,9 @@ os.environ.update(
     COORDENA_ESCOLA_NOME="Escola Estadual Ficticia",
     COORDENA_SESSAO_HORAS="12",
     COORDENA_COOKIE_SEGURO="false",
+    # Anexos dos testes ficam fora do repositorio.
+    COORDENA_PASTA_ANEXOS=tempfile.mkdtemp(prefix="coordena-anexos-"),
+    COORDENA_ANEXO_TAMANHO_MAXIMO_MB="1",
 )
 
 from collections.abc import Iterator  # noqa: E402
@@ -30,11 +34,13 @@ from sqlalchemy.pool import StaticPool  # noqa: E402
 from app.core.limite_taxa import limite_entrada  # noqa: E402
 from app.core.perfis import Perfil  # noqa: E402
 from app.core.seguranca import CABECALHO_CSRF, COOKIE_CSRF  # noqa: E402
+from app.db import sessao as banco_do_app  # noqa: E402
 from app.db.base import Base  # noqa: E402
 from app.db.sessao import obter_sessao  # noqa: E402
 from app.main import app  # noqa: E402
 from app.modelos import Escola, Turma, Usuario, UsuarioTurma  # noqa: E402
 from app.servicos.google import ContaGoogle, obter_verificador  # noqa: E402
+from app.tempo_real import tempo_real  # noqa: E402
 
 PREFIXO_TOKEN = "token-de-teste-para-"
 
@@ -99,9 +105,18 @@ def cliente(fabrica_de_sessao) -> Iterator[TestClient]:
     app.dependency_overrides[obter_sessao] = sessao_de_teste
     app.dependency_overrides[obter_verificador] = VerificadorDeMentira
     limite_entrada.limpar()
-    with TestClient(app) as testador:
-        yield testador
-    app.dependency_overrides.clear()
+    tempo_real.ultimos_eventos.clear()
+
+    # O WebSocket e o envio de push abrem sessao fora do pedido HTTP: apontam para
+    # o mesmo banco de teste.
+    fabrica_original = banco_do_app.obter_fabrica
+    banco_do_app.obter_fabrica = lambda: fabrica_de_sessao  # type: ignore[assignment]
+    try:
+        with TestClient(app) as testador:
+            yield testador
+    finally:
+        banco_do_app.obter_fabrica = fabrica_original  # type: ignore[assignment]
+        app.dependency_overrides.clear()
 
 
 @pytest.fixture
@@ -149,7 +164,9 @@ def criar_usuario(
     usuario = Usuario(
         escola_id=escola.id,
         email=email,
-        nome=email.split("@")[0].title(),
+        # Mesmo nome que o verificador de mentira devolve, para que entrar no app
+        # não mude o nome de quem foi criado direto no banco.
+        nome=email.split("@")[0].replace(".", " ").title(),
         perfil=perfil,
         google_sub=f"google-sub-{email}",
     )
@@ -167,3 +184,26 @@ def entrar(cliente: TestClient, email: str) -> dict:
     assert resposta.status_code == 200, resposta.text
     cliente.headers[CABECALHO_CSRF] = cliente.cookies.get(COOKIE_CSRF)
     return resposta.json()
+
+
+@pytest.fixture
+def equipe(banco, escola, turmas) -> dict[str, Usuario]:
+    """Direção, especialista, secretaria e dois professores, cada um com suas turmas."""
+    return {
+        "direcao": criar_usuario(banco, escola, "direcao@exemplo.test", Perfil.DIRECAO),
+        "especialista": criar_usuario(
+            banco, escola, "especialista@exemplo.test", Perfil.ESPECIALISTA
+        ),
+        "secretaria": criar_usuario(banco, escola, "secretaria@exemplo.test", Perfil.SECRETARIA),
+        "professor_em": criar_usuario(
+            banco, escola, "professor.em@exemplo.test", Perfil.PROFESSOR, [turmas[0]]
+        ),
+        "professor_ef": criar_usuario(
+            banco, escola, "professor.ef@exemplo.test", Perfil.PROFESSOR, [turmas[1]]
+        ),
+    }
+
+
+def eventos_do_tipo(evento: str) -> list[dict]:
+    """Eventos de tempo real publicados desde o início do teste."""
+    return [item["dados"] for item in tempo_real.ultimos_eventos if item["evento"] == evento]

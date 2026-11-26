@@ -31,6 +31,26 @@ export const rotas: Routes = [
         loadComponent: () => import('./paginas/inicio').then((m) => m.Inicio),
       },
       {
+        path: 'conversas',
+        title: 'Conversas',
+        loadComponent: () => import('./paginas/conversas').then((m) => m.Conversas),
+      },
+      {
+        path: 'conversas/:id',
+        title: 'Conversa',
+        loadComponent: () => import('./paginas/conversa').then((m) => m.Conversa),
+      },
+      {
+        path: 'comunicados',
+        title: 'Comunicados',
+        loadComponent: () => import('./paginas/comunicados').then((m) => m.Comunicados),
+      },
+      {
+        path: 'avisos',
+        title: 'Avisos',
+        loadComponent: () => import('./paginas/avisos').then((m) => m.Avisos),
+      },
+      {
         path: 'turmas',
         title: 'Turmas',
         loadComponent: () => import('./paginas/turmas').then((m) => m.Turmas),

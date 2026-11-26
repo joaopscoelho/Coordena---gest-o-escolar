@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { dataCurta, desdeQuando, iniciais, porcentagem } from './formato';
+import {
+  dataCurta,
+  desdeQuando,
+  iniciais,
+  porcentagem,
+  tamanhoDeArquivo,
+  tiqueDeRecibo,
+} from './formato';
 
 describe('porcentagem', () => {
   it('usa vírgula, como se escreve em português', () => {
@@ -45,5 +52,43 @@ describe('iniciais', () => {
     expect(iniciais('Marina Fictícia da Silva')).toBe('MS');
     expect(iniciais('Rui')).toBe('RU');
     expect(iniciais('   ')).toBe('?');
+  });
+});
+
+describe('tamanhoDeArquivo', () => {
+  it('mostra kB para arquivos pequenos', () => {
+    expect(tamanhoDeArquivo(2048)).toBe('2 kB');
+  });
+
+  it('nunca mostra 0 kB para um arquivo que existe', () => {
+    expect(tamanhoDeArquivo(200)).toBe('1 kB');
+  });
+
+  it('passa para MB acima de um mega, com vírgula', () => {
+    expect(tamanhoDeArquivo(1_572_864)).toBe('1,5 MB');
+  });
+
+  it('mostra um traço quando não há tamanho', () => {
+    expect(tamanhoDeArquivo(null)).toBe('—');
+    expect(tamanhoDeArquivo(0)).toBe('—');
+  });
+});
+
+describe('tiqueDeRecibo', () => {
+  it('sem destinatários não mostra tique', () => {
+    expect(tiqueDeRecibo(0, 0)).toBe('');
+    expect(tiqueDeRecibo(null, null)).toBe('');
+  });
+
+  it('um tique quando ninguém leu', () => {
+    expect(tiqueDeRecibo(0, 3)).toBe('✓');
+  });
+
+  it('tique parcial quando parte da equipe leu', () => {
+    expect(tiqueDeRecibo(1, 3)).toBe('✓·');
+  });
+
+  it('dois tiques quando todos leram', () => {
+    expect(tiqueDeRecibo(3, 3)).toBe('✓✓');
   });
 });

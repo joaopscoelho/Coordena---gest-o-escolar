@@ -38,6 +38,15 @@ class Configuracoes(BaseSettings):
     sessao_horas: int = 12
     cookie_seguro: bool = False
 
+    # Notificacoes Web Push (RF38). Gere as chaves com: python -m app.vapid
+    vapid_publica: str = ""
+    vapid_privada: str = ""
+    vapid_contato: str = "coordena@exemplo.test"
+
+    # Anexos de mensagens (RF06)
+    pasta_anexos: str = "./dados/anexos"
+    anexo_tamanho_maximo_mb: int = 15
+
     @property
     def producao(self) -> bool:
         return self.ambiente.lower() in {"producao", "production", "prod"}

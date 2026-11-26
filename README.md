@@ -7,11 +7,18 @@ de mensagens.
 O documento de escopo completo está em [`docs/escopo.md`](docs/escopo.md); as decisões
 técnicas e o porquê de cada uma estão em [`docs/decisoes.md`](docs/decisoes.md).
 
-**Fase atual: 0 (Base).** Já funciona a entrada com a conta institucional do Google,
-a aprovação de usuários pela direção, os perfis de acesso, o cadastro de turmas pelo
-código da SEE-MG, o cadastro de alunos e a trilha de auditoria. As regras de frequência
-previstas na legislação (RN01 a RN08) já estão codificadas e cobertas por testes,
-prontas para a fase 2.
+**Fase atual: 1 (Conversas).** Já funcionam:
+
+- entrada com a conta institucional do Google, aprovação de usuários pela direção,
+  perfis de acesso, turmas pelo código da SEE-MG, alunos e trilha de auditoria;
+- conversas da equipe em tempo real — canal de comunicados da direção, grupos,
+  grupo por turma montado a partir da atribuição de aulas e conversa individual;
+- mensagens com texto, anexo e registro sobre aluno, com recibo de entrega e leitura;
+- comunicados com prazo e confirmação de leitura, com lembrete para quem falta;
+- central de avisos e notificação push, respeitando o silêncio da noite e do fim de semana.
+
+As regras de frequência previstas na legislação (RN01 a RN08) já estão codificadas e
+cobertas por testes, prontas para a fase 2.
 
 ## Como rodar
 
@@ -66,6 +73,21 @@ assinatura, o público e o domínio institucional antes de abrir a sessão.
    seu e-mail em `COORDENA_EMAILS_DIRECAO` — assim o primeiro acesso já entra como
    direção e consegue aprovar os demais.
 
+## Notificações push
+
+```bash
+cd apps/api && python -m app.vapid    # gera o par de chaves
+```
+
+Cole `COORDENA_VAPID_PUBLICA` e `COORDENA_VAPID_PRIVADA` no `.env`. Sem elas o app
+funciona normalmente, apenas sem notificação fora da tela — a API avisa o front-end
+que o push está desligado.
+
+O padrão combinado com a escola é não incomodar ninguém das 19h às 7h nem nos fins de
+semana; só comunicado marcado como **urgente** pela direção atravessa esse silêncio.
+Cada pessoa ajusta o seu em *Conta*. No iPhone, a notificação só chega com o app
+adicionado à tela de início (iOS 16.4 ou mais novo).
+
 Enquanto o app não estiver liberado no Google Workspace da SEE-MG, a entrada funciona com
 contas de um domínio de teste que você controle (ver `docs/escopo.md`, seção 11).
 
@@ -77,12 +99,14 @@ apps/api/        FastAPI, SQLAlchemy 2, Alembic
   app/modelos/   tabelas do banco
   app/rotas/     endpoints REST
   app/dominio/   regras de frequência (RN01 a RN08), sem banco e sem framework
-  app/servicos/  validação do token do Google, leitura do código de turma
+  app/servicos/  token do Google, código de turma, conversas, mensagens, comunicados, push
+  app/tempo_real.py  entrega de eventos pelo WebSocket
   migracoes/     migrações do Alembic
-  testes/        pytest (70 testes)
+  testes/        pytest (164 testes)
 apps/web/        Angular 22, standalone, signals, change detection sem zone.js, PWA
-  src/app/nucleo/    sessão, cliente da API, guardas de rota, formatações
-  src/app/paginas/   entrada, aguardando liberação, início, turmas, equipe, conta
+  src/app/nucleo/    sessão, cliente da API, guardas, tempo real, avisos, push, formatações
+  src/app/paginas/   entrada, pendente, início, conversas, conversa, comunicados,
+                     avisos, turmas, equipe, conta
   src/app/layout/    casca do app com a barra inferior
 infra/           Dockerfiles e inicialização do MySQL
 docs/            escopo, decisões e modelo de dados
@@ -98,6 +122,7 @@ docs/            escopo, decisões e modelo de dados
 | `make migrar` | aplica as migrações |
 | `make nova-migracao m="texto"` | cria uma migração a partir dos modelos |
 | `make semear` | gera os dados fictícios de desenvolvimento |
+| `cd apps/api && python -m app.vapid` | gera as chaves das notificações |
 
 ## Perfis de acesso
 
@@ -127,7 +152,6 @@ Três regras valem desde já:
 
 | Fase | Conteúdo |
 |---|---|
-| 1 | Conversas em tempo real, grupos por turma, comunicados com confirmação, push |
 | 2 | Importação das planilhas (relatório completo e lista de busca ativa), gráficos, alertas, ficha do aluno, lista do Conselho Tutelar |
 | 3 | Faltas justificadas com documento, calendário letivo e eventos |
 | 4 | Arquivos do Drive da escola com as permissões de cada pessoa |

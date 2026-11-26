@@ -19,6 +19,7 @@ from app.esquemas.comuns import TurmaAtualizar, TurmaCriar
 from app.modelos.aluno import Aluno
 from app.modelos.turma import Turma
 from app.modelos.usuario import Usuario
+from app.servicos import conversas as servico_de_conversas
 from app.servicos.turma_codigo import CodigoDeTurmaInvalido, ler_codigo_de_turma
 
 rotas = APIRouter(prefix="/turmas", tags=["turmas"])
@@ -128,6 +129,7 @@ def criar(
     )
     sessao.add(turma)
     sessao.flush()
+    servico_de_conversas.garantir_conversa_da_turma(sessao, turma)
     auditoria.registrar(
         sessao,
         usuario_id=usuario.id,

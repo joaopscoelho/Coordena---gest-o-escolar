@@ -13,6 +13,7 @@ dependencies = [
     "pydantic-settings>=2.16.0",
     "pyjwt>=2.10.0",
     "google-auth>=2.63.0",
+    "pywebpush>=2.5.0",
     "requests>=2.32.0",
     "python-multipart>=0.0.20",
 ]
