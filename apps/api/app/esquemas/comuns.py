@@ -111,5 +111,11 @@ class EntradaGoogle(BaseModel):
     credencial: str = Field(min_length=20, description="ID token devolvido pelo Google.")
 
 
+class EntradaDemonstracao(BaseModel):
+    """Entrada sem Google, só no modo de demonstração."""
+
+    email: str = Field(min_length=5, max_length=255)
+
+
 class Mensagem(BaseModel):
     mensagem: str

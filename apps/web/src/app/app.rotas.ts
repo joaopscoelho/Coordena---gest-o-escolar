@@ -51,6 +51,28 @@ export const rotas: Routes = [
         loadComponent: () => import('./paginas/avisos').then((m) => m.Avisos),
       },
       {
+        path: 'frequencia',
+        title: 'Frequência',
+        loadComponent: () => import('./paginas/frequencia').then((m) => m.Frequencia),
+      },
+      {
+        path: 'frequencia/importar',
+        title: 'Importar planilha',
+        canActivate: [guardaDeCapacidade('planilhas.importar')],
+        loadComponent: () => import('./paginas/importar').then((m) => m.Importar),
+      },
+      {
+        path: 'conselho-tutelar',
+        title: 'Conselho Tutelar',
+        canActivate: [guardaDeCapacidade('conselho_tutelar.copiar')],
+        loadComponent: () => import('./paginas/conselho-tutelar').then((m) => m.ConselhoTutelar),
+      },
+      {
+        path: 'alunos/:id',
+        title: 'Ficha do aluno',
+        loadComponent: () => import('./paginas/aluno').then((m) => m.AlunoPagina),
+      },
+      {
         path: 'turmas',
         title: 'Turmas',
         loadComponent: () => import('./paginas/turmas').then((m) => m.Turmas),

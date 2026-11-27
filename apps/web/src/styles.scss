@@ -27,6 +27,14 @@
   --sucesso: #1d6b43;
   --sucesso-fundo: #e5f3ea;
 
+  /* Faixas de frequência: do pior para o melhor, com contraste conferido.
+     Nunca só a cor carrega o sentido - o rótulo acompanha sempre. */
+  --faixa-critica: #a3341f;
+  --faixa-baixa: #c97a1a;
+  --faixa-atencao: #4a7fb5;
+  --faixa-boa: #1d6b43;
+  --faixa-sem-dados: #9aa5a2;
+
   --raio: 14px;
   --raio-grande: 22px;
   --sombra: 0 1px 2px rgba(16, 32, 28, 0.06), 0 6px 20px rgba(16, 32, 28, 0.06);
@@ -51,6 +59,11 @@
     --atencao-fundo: #332a14;
     --sucesso: #7bd3a4;
     --sucesso-fundo: #16301f;
+    --faixa-critica: #e8755c;
+    --faixa-baixa: #e0a44a;
+    --faixa-atencao: #7fb0dd;
+    --faixa-boa: #5cba86;
+    --faixa-sem-dados: #6b7876;
     --sombra: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.3);
   }
 }

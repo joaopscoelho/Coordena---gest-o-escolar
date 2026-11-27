@@ -136,3 +136,49 @@ confere se quem pede participa da conversa. Arquivo do Drive é o contrário: o
 navegador fala direto com o Google, com a conta de cada pessoa (D08). São dois
 caminhos diferentes de propósito — o primeiro é conteúdo do app, o segundo é
 conteúdo da escola, cuja permissão não é nossa para conceder.
+
+## D18 — A planilha é lida no servidor, não no navegador
+
+A tabela da seção 3 do escopo previa SheetJS lendo o Excel no navegador. A fase 2
+leu no servidor, com openpyxl e xlrd. O motivo: a validação linha a linha, o
+reconhecimento de colunas, a memória do formato por escola e o cálculo dos
+alertas já vivem no servidor. Ler no navegador significaria manter dois leitores
+e duas versões das mesmas regras — e a divergência entre eles apareceria como um
+número errado na tela da direção.
+
+O arquivo continua sem ser guardado (RF34): chega, é lido em memória e some. Fica
+só a assinatura do cabeçalho, para lembrar o mapeamento das colunas.
+
+Consequência prática: a prévia e a aplicação recebem o mesmo arquivo. O app
+reenvia o que já está no navegador ao confirmar, e o servidor compara a
+assinatura do cabeçalho antes de aplicar. Assim não existe estado pendurado
+entre os dois passos, e a importação funciona igual com vários processos da API.
+
+## D19 — Retratos, não números sobrescritos
+
+Cada importação grava um `frequencia_snapshot` por aluno em vez de atualizar uma
+linha. Três coisas dependem disso: desfazer a última importação (RF33), mostrar a
+evolução do aluno ao longo do ano (RF15) e responder "de onde veio este número",
+que é a pergunta que a direção faz quando o dado contraria a intuição dela.
+
+## D20 — A lista "BA" abre alertas, mas não fecha
+
+O relatório completo enxerga a turma inteira: se um aluno deixou de estar em
+alerta, o alerta fecha. A lista de busca ativa enxerga só quem já está em alerta
+num período curto — quem não aparece nela não está "regularizado", apenas não foi
+listado. Por isso a importação do tipo `busca_ativa` abre alertas e preserva os
+que já existiam, e nunca fecha nada (RF30).
+
+## D21 — Modo de demonstração, com três travas
+
+A entrada do app depende de a SEE-MG liberar o Coordena no Google Workspace da
+rede (escopo, seção 11), o que não tem data. Para a escola poder mostrar o
+produto antes disso, existe `COORDENA_MODO_DEMONSTRACAO`, que permite entrar
+escolhendo uma pessoa já cadastrada, sem senha.
+
+As travas: a rota só existe com a variável ligada; responde 404 em produção mesmo
+com a variável ligada; e só aceita quem já está no banco — ela não cria conta
+nenhuma. Toda entrada por essa porta vai para a auditoria com a ação
+`entrada_demonstracao`, distinta da entrada normal. Os testes cobrem exatamente
+esses três pontos, porque o risco aqui não é a funcionalidade falhar: é ela
+funcionar onde não devia.

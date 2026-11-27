@@ -7,7 +7,7 @@ de mensagens.
 O documento de escopo completo está em [`docs/escopo.md`](docs/escopo.md); as decisões
 técnicas e o porquê de cada uma estão em [`docs/decisoes.md`](docs/decisoes.md).
 
-**Fase atual: 1 (Conversas).** Já funcionam:
+**Fase atual: 2 (Frequência).** Já funcionam:
 
 - entrada com a conta institucional do Google, aprovação de usuários pela direção,
   perfis de acesso, turmas pelo código da SEE-MG, alunos e trilha de auditoria;
@@ -15,10 +15,15 @@ técnicas e o porquê de cada uma estão em [`docs/decisoes.md`](docs/decisoes.m
   grupo por turma montado a partir da atribuição de aulas e conversa individual;
 - mensagens com texto, anexo e registro sobre aluno, com recibo de entrega e leitura;
 - comunicados com prazo e confirmação de leitura, com lembrete para quem falta;
-- central de avisos e notificação push, respeitando o silêncio da noite e do fim de semana.
+- central de avisos e notificação push, respeitando o silêncio da noite e do fim de semana;
+- importação das planilhas do SIMADE/DED+ com prévia, correção de colunas e desfazer;
+- painel de frequência com indicadores, situação de cada turma e ficha do aluno;
+- alertas automáticos (reprovação por falta, Conselho Tutelar, busca ativa, Pé-de-Meia);
+- busca ativa do começo ao fim, com cada passo registrado no grupo da turma;
+- relação do Conselho Tutelar com texto pronto para copiar.
 
-As regras de frequência previstas na legislação (RN01 a RN08) já estão codificadas e
-cobertas por testes, prontas para a fase 2.
+As regras de frequência previstas na legislação (RN01 a RN08) estão codificadas como
+funções puras, com um teste por regra e a base legal citada no código.
 
 ## Como rodar
 
@@ -91,6 +96,43 @@ adicionado à tela de início (iOS 16.4 ou mais novo).
 Enquanto o app não estiver liberado no Google Workspace da SEE-MG, a entrada funciona com
 contas de um domínio de teste que você controle (ver `docs/escopo.md`, seção 11).
 
+## Para apresentar sem depender do Google
+
+A entrada do app usa a conta institucional, o que depende de a SEE-MG liberar o
+Coordena no Google Workspace da rede. Para mostrar o produto antes disso:
+
+```bash
+# no .env
+COORDENA_MODO_DEMONSTRACAO=true
+
+docker compose up --build
+make semear          # escola fictícia com 126 alunos, 5 turmas e 2 importações
+```
+
+A tela de entrada passa a listar as pessoas da escola fictícia; é só escolher uma e
+entrar. **Essa porta é recusada em produção**, mesmo com a variável ligada, e nunca
+cria conta: só aceita quem já está cadastrado. Toda entrada por ela fica na auditoria
+com a ação `entrada_demonstracao`.
+
+Um roteiro curto de demonstração:
+
+1. Entre como **Marina Fictícia da Silva** (direção) e abra **Frequência**: os
+   indicadores, a situação de cada turma e a lista do pior para o melhor.
+2. Toque no primeiro aluno: a ficha mostra os números, os alertas com a base legal
+   e a evolução ao longo das importações.
+3. Volte e abra **Ver a relação do Conselho Tutelar**: o texto já sai pronto para
+   colar no ofício.
+4. Em **Frequência › Importar planilha**, envie uma planilha e veja a prévia antes
+   de aplicar — e o botão de desfazer no histórico.
+5. Entre como **Rui Imaginário Costa** (especialista), filtre por busca ativa, abra
+   uma e registre um contato: o registro aparece no grupo da turma, em **Conversas**.
+6. Entre como **Paulo Inventado Rocha** (professor) para mostrar que ele só enxerga
+   as turmas dele.
+
+> Em desenvolvimento, o app e a API precisam estar no mesmo hostname (os dois em
+> `localhost`). O cookie de sessão é `SameSite=Lax`: entre `127.0.0.1` e `localhost`
+> o navegador trata como sites diferentes e não envia o cookie.
+
 ## Estrutura
 
 ```
@@ -99,14 +141,17 @@ apps/api/        FastAPI, SQLAlchemy 2, Alembic
   app/modelos/   tabelas do banco
   app/rotas/     endpoints REST
   app/dominio/   regras de frequência (RN01 a RN08), sem banco e sem framework
-  app/servicos/  token do Google, código de turma, conversas, mensagens, comunicados, push
+  app/servicos/  token do Google, código de turma, conversas, mensagens, comunicados,
+                 push, leitura de planilha, mapeamento de colunas, importação,
+                 alertas, frequência e busca ativa
   app/tempo_real.py  entrega de eventos pelo WebSocket
   migracoes/     migrações do Alembic
-  testes/        pytest (164 testes)
+  testes/        pytest (233 testes)
 apps/web/        Angular 22, standalone, signals, change detection sem zone.js, PWA
   src/app/nucleo/    sessão, cliente da API, guardas, tempo real, avisos, push, formatações
   src/app/paginas/   entrada, pendente, início, conversas, conversa, comunicados,
-                     avisos, turmas, equipe, conta
+                     avisos, frequência, importar, ficha do aluno, conselho
+                     tutelar, turmas, equipe, conta
   src/app/layout/    casca do app com a barra inferior
 infra/           Dockerfiles e inicialização do MySQL
 docs/            escopo, decisões e modelo de dados
@@ -152,7 +197,6 @@ Três regras valem desde já:
 
 | Fase | Conteúdo |
 |---|---|
-| 2 | Importação das planilhas (relatório completo e lista de busca ativa), gráficos, alertas, ficha do aluno, lista do Conselho Tutelar |
 | 3 | Faltas justificadas com documento, calendário letivo e eventos |
 | 4 | Arquivos do Drive da escola com as permissões de cada pessoa |
 | 5 | Piloto em uma escola, 2 ou 3 turmas, um trimestre |

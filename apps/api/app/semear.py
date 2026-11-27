@@ -1,45 +1,80 @@
-"""Dados ficticios para desenvolvimento.
+"""Dados fictícios para desenvolvimento e para a demonstração.
 
-LGPD: nenhum dado real de aluno ou de servidor entra no repositorio, nos testes
-ou em ambiente de demonstracao (escopo, secao 10). Tudo aqui e inventado.
+LGPD: nenhum dado real de aluno ou de servidor entra no repositório, nos testes
+ou em ambiente de demonstração (escopo, seção 10). Tudo aqui é inventado, com
+nomes montados a partir de listas fixas.
 
     python -m app.semear
+
+A frequência não é escrita direto no banco: o semeador monta uma planilha em
+memória e passa pelo mesmo caminho de importação que a secretaria usaria, para
+que a demonstração mostre o fluxo de verdade, com histórico e procedência.
 """
 
+import io
 import random
 import sys
+from datetime import date, timedelta
 
+from openpyxl import Workbook
 from sqlalchemy import select
 
 from app.core.perfis import Perfil
+from app.core.tempo import agora_utc
 from app.db.base import Base
 from app.db.sessao import obter_engine, obter_fabrica
-from app.modelos import Aluno, Escola, Turma, Usuario, UsuarioTurma
+from app.modelos import (
+    Aluno,
+    Escola,
+    Turma,
+    Usuario,
+    UsuarioTurma,
+)
+from app.modelos.frequencia import ResultadoBuscaAtiva, TipoImportacao
+from app.servicos import busca_ativa as servico_de_busca
+from app.servicos import comunicados as servico_de_comunicados
+from app.servicos import conversas as servico_de_conversas
+from app.servicos import importacao as servico_de_importacao
+from app.servicos import mensagens as servico_de_mensagens
 from app.servicos.turma_codigo import ler_codigo_de_turma
 
-CODIGOS_DE_TURMA = [
-    "1º EM REG 5 - 2079510",
-    "2º EM REG 1 - 2079511",
-    "9º EF AF REG 1 - 2084339",
+ALEATORIO = random.Random(2026)
+
+TURMAS = [
+    ("1º EM REG 5 - 2079510", 28),
+    ("2º EM REG 1 - 2079511", 26),
+    ("3º EM REG 2 - 2079512", 24),
+    ("9º EF AF REG 1 - 2084339", 25),
+    ("8º EF AF REG 2 - 2084340", 23),
 ]
 
 EQUIPE = [
-    ("direcao@exemplo.test", "Marina Fictícia da Silva", Perfil.DIRECAO),
-    ("especialista@exemplo.test", "Rui Imaginário Costa", Perfil.ESPECIALISTA),
-    ("secretaria@exemplo.test", "Dora Fantasia Lopes", Perfil.SECRETARIA),
-    ("professor1@exemplo.test", "Paulo Inventado Rocha", Perfil.PROFESSOR),
-    ("professor2@exemplo.test", "Lia Suposta Andrade", Perfil.PROFESSOR),
-    ("pendente@exemplo.test", "Quem Acabou de Entrar", Perfil.PENDENTE),
+    ("direcao@exemplo.test", "Marina Fictícia da Silva", Perfil.DIRECAO, []),
+    ("vice@exemplo.test", "Antônio Suposto Dias", Perfil.DIRECAO, []),
+    ("especialista@exemplo.test", "Rui Imaginário Costa", Perfil.ESPECIALISTA, []),
+    ("secretaria@exemplo.test", "Dora Fantasia Lopes", Perfil.SECRETARIA, []),
+    ("matematica@exemplo.test", "Paulo Inventado Rocha", Perfil.PROFESSOR, [0, 1]),
+    ("portugues@exemplo.test", "Lia Suposta Andrade", Perfil.PROFESSOR, [0, 3]),
+    ("ciencias@exemplo.test", "Carlos Hipotético Melo", Perfil.PROFESSOR, [3, 4]),
+    ("historia@exemplo.test", "Bia Ficcional Nunes", Perfil.PROFESSOR, [1, 2]),
+    ("pendente@exemplo.test", "Quem Acabou de Chegar", Perfil.PENDENTE, []),
 ]
 
-NOMES = [
+DISCIPLINAS = {
+    "matematica@exemplo.test": "Matemática",
+    "portugues@exemplo.test": "Língua Portuguesa",
+    "ciencias@exemplo.test": "Ciências",
+    "historia@exemplo.test": "História",
+}
+
+PRIMEIROS = [
     "Ana",
     "Bruno",
     "Clara",
     "Davi",
     "Elisa",
     "Felipe",
-    "Gabi",
+    "Gabriela",
     "Heitor",
     "Isis",
     "João",
@@ -49,18 +84,132 @@ NOMES = [
     "Nina",
     "Otávio",
     "Pedro",
-    "Rafa",
+    "Rafaela",
     "Sofia",
     "Téo",
     "Vitória",
+    "Alice",
+    "Benício",
+    "Cecília",
+    "Daniel",
+    "Eduarda",
+    "Fernando",
+    "Giovana",
+    "Henrique",
+    "Iara",
+    "Júlia",
+    "Kauã",
+    "Letícia",
+    "Miguel",
+    "Natália",
+    "Olívia",
+    "Pietra",
+    "Rafael",
+    "Samuel",
+    "Tiago",
+    "Valentina",
 ]
-SOBRENOMES = ["Teste", "Exemplo", "Fictício", "Amostra", "Modelo", "Rascunho"]
+SOBRENOMES = [
+    "Ficticia",
+    "Exemplo",
+    "Amostra",
+    "Modelo",
+    "Rascunho",
+    "Suposta",
+    "Imaginária",
+    "Hipotética",
+    "Inventada",
+    "Fantasia",
+]
 
 
-def semear() -> None:
+def _nome_ficticio(usados: set[str]) -> str:
+    for _ in range(200):
+        nome = f"{ALEATORIO.choice(PRIMEIROS)} {ALEATORIO.choice(SOBRENOMES)}"
+        if nome not in usados:
+            usados.add(nome)
+            return nome
+    nome = f"{ALEATORIO.choice(PRIMEIROS)} {ALEATORIO.choice(SOBRENOMES)} {len(usados)}"
+    usados.add(nome)
+    return nome
+
+
+def _perfil_de_faltas(dias_letivos: int) -> tuple[int, int, int]:
+    """Faltas no ano, no mês e seguidas, numa distribuição parecida com a real.
+
+    A maioria vem quase sempre; uma minoria preocupa. Os números são sorteados
+    de propósito para a demonstração mostrar os cinco tipos de alerta.
+    """
+    sorte = ALEATORIO.random()
+    if sorte < 0.62:  # frequência tranquila, bem abaixo do limite legal
+        faltas = ALEATORIO.randint(0, int(dias_letivos * 0.05))
+        seguidas = ALEATORIO.randint(0, 1)
+    elif sorte < 0.82:  # chega perto dos 7,5% que acionam o Conselho Tutelar
+        faltas = ALEATORIO.randint(int(dias_letivos * 0.055), int(dias_letivos * 0.09))
+        seguidas = ALEATORIO.randint(0, 3)
+    elif sorte < 0.94:  # risco de reprovação
+        faltas = ALEATORIO.randint(int(dias_letivos * 0.26), int(dias_letivos * 0.38))
+        seguidas = ALEATORIO.randint(2, 6)
+    else:  # parou de vir
+        faltas = ALEATORIO.randint(int(dias_letivos * 0.40), int(dias_letivos * 0.55))
+        seguidas = ALEATORIO.randint(6, 15)
+    faltas_no_mes = min(ALEATORIO.randint(0, 8), faltas)
+    return faltas, faltas_no_mes, seguidas
+
+
+def _planilha_de_frequencia(
+    alunos_por_turma: dict[str, list[tuple[str, str]]], dias_letivos: int, dias_do_mes: int
+) -> bytes:
+    """Monta o relatório completo, uma aba por turma, como a escola exporta."""
+    livro = Workbook()
+    livro.remove(livro.active)
+    for codigo_da_turma, alunos in alunos_por_turma.items():
+        lida = ler_codigo_de_turma(codigo_da_turma)
+        aba = livro.create_sheet(lida.nome_exibicao[:31])
+        aba.append([f"Relatório de frequência — {lida.nome_exibicao}"])
+        aba.append([])
+        aba.append(
+            [
+                "Matrícula",
+                "Nome",
+                "Turma",
+                "Dias letivos",
+                "Faltas no ano",
+                "Faltas justificadas",
+                "Dias letivos do mês",
+                "Faltas do mês",
+                "Faltas consecutivas",
+                "Média parcial",
+                "Pé-de-Meia",
+            ]
+        )
+        for matricula, nome in alunos:
+            faltas, faltas_mes, seguidas = _perfil_de_faltas(dias_letivos)
+            justificadas = min(ALEATORIO.randint(0, 4), faltas)
+            media = round(ALEATORIO.uniform(45, 95), 1)
+            aba.append(
+                [
+                    matricula,
+                    nome,
+                    codigo_da_turma,
+                    dias_letivos,
+                    faltas,
+                    justificadas,
+                    dias_do_mes,
+                    faltas_mes,
+                    seguidas,
+                    media,
+                    "Sim" if ALEATORIO.random() < 0.55 else "Não",
+                ]
+            )
+    memoria = io.BytesIO()
+    livro.save(memoria)
+    return memoria.getvalue()
+
+
+def semear() -> None:  # noqa: PLR0915
     Base.metadata.create_all(obter_engine())
     sessao = obter_fabrica()()
-    aleatorio = random.Random(2026)
 
     escola = sessao.scalar(select(Escola).limit(1))
     if escola is None:
@@ -73,76 +222,206 @@ def semear() -> None:
         sessao.add(escola)
         sessao.flush()
 
-    turmas: list[Turma] = []
-    for codigo in CODIGOS_DE_TURMA:
-        lido = ler_codigo_de_turma(codigo)
-        turma = sessao.scalar(
-            select(Turma).where(
-                Turma.escola_id == escola.id, Turma.codigo_externo == lido.codigo_externo
-            )
-        )
-        if turma is None:
-            turma = Turma(
-                escola_id=escola.id,
-                codigo_externo=lido.codigo_externo,
-                serie=lido.serie,
-                etapa=lido.etapa,
-                numero=lido.numero,
-                nome_exibicao=lido.nome_exibicao,
-                ano_letivo=2026,
-            )
-            sessao.add(turma)
-            sessao.flush()
-        turmas.append(turma)
+    if sessao.scalar(select(Aluno).limit(1)) is not None:
+        print("Já existem dados. Apague o banco antes de semear de novo.", file=sys.stderr)
+        sessao.close()
+        return
 
-    for email, nome, perfil in EQUIPE:
-        usuario = sessao.scalar(select(Usuario).where(Usuario.email == email))
-        if usuario is None:
-            usuario = Usuario(
-                escola_id=escola.id,
-                email=email,
-                nome=nome,
-                perfil=perfil,
-                google_sub=f"ficticio-{email}",
-            )
-            sessao.add(usuario)
-            sessao.flush()
-        if perfil == Perfil.PROFESSOR and not usuario.atribuicoes:
+    # ------------------------------------------------------------- turmas
+    turmas: list[Turma] = []
+    for codigo, _ in TURMAS:
+        lida = ler_codigo_de_turma(codigo)
+        turma = Turma(
+            escola_id=escola.id,
+            codigo_externo=lida.codigo_externo,
+            serie=lida.serie,
+            etapa=lida.etapa,
+            numero=lida.numero,
+            nome_exibicao=lida.nome_exibicao,
+            ano_letivo=2026,
+        )
+        sessao.add(turma)
+        turmas.append(turma)
+    sessao.flush()
+
+    # ------------------------------------------------------------- equipe
+    usuarios: dict[str, Usuario] = {}
+    for email, nome, perfil, indices in EQUIPE:
+        usuario = Usuario(
+            escola_id=escola.id,
+            email=email,
+            nome=nome,
+            perfil=perfil,
+            google_sub=f"ficticio-{email}",
+            aprovado_em=agora_utc() if perfil != Perfil.PENDENTE else None,
+        )
+        sessao.add(usuario)
+        sessao.flush()
+        usuarios[email] = usuario
+        for indice in indices:
             sessao.add(
                 UsuarioTurma(
                     usuario_id=usuario.id,
-                    turma_id=aleatorio.choice(turmas).id,
-                    disciplina="Matemática",
+                    turma_id=turmas[indice].id,
+                    disciplina=DISCIPLINAS.get(email, ""),
                 )
             )
+    sessao.flush()
 
+    direcao = usuarios["direcao@exemplo.test"]
+    especialista = usuarios["especialista@exemplo.test"]
+    secretaria = usuarios["secretaria@exemplo.test"]
+
+    # ------------------------------------------------------------- conversas
+    for usuario in usuarios.values():
+        servico_de_conversas.sincronizar_conversas(sessao, usuario)
+    sessao.flush()
+
+    # ------------------------------------------------------------- frequência
+    usados: set[str] = set()
     matricula = 20260001
-    for turma in turmas:
-        existentes = sessao.scalars(select(Aluno).where(Aluno.turma_id == turma.id)).all()
-        if existentes:
-            continue
-        for _ in range(12):
-            sessao.add(
-                Aluno(
-                    escola_id=escola.id,
-                    matricula=str(matricula),
-                    nome=f"{aleatorio.choice(NOMES)} {aleatorio.choice(SOBRENOMES)}",
-                    turma_id=turma.id,
-                    participa_pe_de_meia=aleatorio.random() < 0.6,
-                )
-            )
+    alunos_por_turma: dict[str, list[tuple[str, str]]] = {}
+    for (codigo, quantidade), _turma in zip(TURMAS, turmas, strict=True):
+        lista = []
+        for _ in range(quantidade):
+            lista.append((str(matricula), _nome_ficticio(usados)))
             matricula += 1
+        alunos_por_turma[codigo] = lista
 
-    sessao.commit()
-    total = sessao.scalar(select(Aluno).where(Aluno.escola_id == escola.id))
-    sessao.close()
-    print("Dados ficticios criados.", file=sys.stderr)
-    print(f"Escola: {escola.nome}", file=sys.stderr)
-    print(f"Turmas: {', '.join(t.nome_exibicao for t in turmas)}", file=sys.stderr)
-    print(
-        f"Equipe: {len(EQUIPE)} usuarios; alunos de exemplo criados: {bool(total)}",
-        file=sys.stderr,
+    hoje = date(2026, 11, 27)
+    # Duas importações, para a ficha do aluno ter evolução.
+    periodos = ((160, 20, hoje - timedelta(days=30)), (180, 20, hoje))
+    for dias_letivos, dias_do_mes, quando in periodos:
+        conteudo = _planilha_de_frequencia(alunos_por_turma, dias_letivos, dias_do_mes)
+        previa, mapa, abas = servico_de_importacao.preparar_previa(
+            sessao,
+            escola,
+            tipo=TipoImportacao.COMPLETO,
+            arquivo_nome=f"frequencia-{quando:%Y-%m-%d}.xlsx",
+            conteudo=conteudo,
+            usuario_id=secretaria.id,
+        )
+        servico_de_importacao.aplicar(sessao, escola, previa.importacao, previa.linhas, mapa)
+        sessao.flush()
+
+    # ------------------------------------------------------------- busca ativa
+    from app.modelos.frequencia import Alerta, FrequenciaSnapshot, TipoAlerta
+
+    candidatos = list(
+        sessao.scalars(
+            select(Aluno)
+            .join(Alerta, Alerta.aluno_id == Aluno.id)
+            .where(Alerta.tipo == TipoAlerta.BUSCA_ATIVA, Alerta.resolvido_em.is_(None))
+            .limit(4)
+        )
     )
+    for posicao, aluno in enumerate(candidatos):
+        busca = servico_de_busca.abrir(
+            sessao, aluno, especialista, motivo="Faltas seguidas sem justificativa"
+        )
+        if posicao == 0:
+            servico_de_busca.registrar_contato(
+                sessao,
+                busca,
+                especialista,
+                texto="Liguei para a mãe. Ela disse que o ônibus escolar mudou de horário.",
+            )
+        if posicao == 1:
+            servico_de_busca.registrar_contato(
+                sessao, busca, especialista, texto="Sem resposta nos dois telefones da ficha."
+            )
+            servico_de_busca.encerrar(
+                sessao,
+                busca,
+                especialista,
+                resultado=ResultadoBuscaAtiva.CONSELHO_TUTELAR,
+                observacao="Sem contato com a família; o caso vai para o Conselho Tutelar.",
+            )
+
+    # Um caso que terminou bem, para a demonstração mostrar o ciclo inteiro. Precisa
+    # ser alguém cujos números de hoje estejam bons, senão a história não fecha.
+    recuperado = sessao.scalar(
+        select(Aluno)
+        .join(FrequenciaSnapshot, FrequenciaSnapshot.aluno_id == Aluno.id)
+        .where(
+            FrequenciaSnapshot.percentual_presenca > 0.9,
+            FrequenciaSnapshot.faltas_seguidas == 0,
+            Aluno.id.not_in([aluno.id for aluno in candidatos]),
+        )
+        .limit(1)
+    )
+    if recuperado is not None:
+        busca = servico_de_busca.abrir(
+            sessao, recuperado, especialista, motivo="Três dias seguidos sem vir, em setembro"
+        )
+        servico_de_busca.registrar_contato(
+            sessao,
+            busca,
+            especialista,
+            texto="Falei com o pai; o aluno estava doente, com atestado.",
+        )
+        servico_de_busca.encerrar(
+            sessao,
+            busca,
+            especialista,
+            resultado=ResultadoBuscaAtiva.RETORNOU,
+            observacao="Voltou às aulas e está frequentando normalmente.",
+        )
+    sessao.flush()
+
+    # ------------------------------------------------------------- comunicados
+    servico_de_comunicados.publicar(
+        sessao,
+        direcao,
+        titulo="Conselho de classe do 3º trimestre",
+        texto=(
+            "Quinta-feira, 3 de dezembro, às 18h, na sala dos professores.\n"
+            "Tragam o fechamento das notas e a lista de alunos em recuperação."
+        ),
+        prazo=date(2026, 12, 3),
+        pede_confirmacao=True,
+    )
+    servico_de_comunicados.publicar(
+        sessao,
+        direcao,
+        titulo="Entrega dos diários até sexta",
+        texto="Os diários do trimestre precisam estar fechados no DED+ até sexta, às 18h.",
+        prazo=date(2026, 12, 4),
+        pede_confirmacao=True,
+        urgente=True,
+    )
+    sessao.flush()
+
+    # ------------------------------------------------------------- conversas da turma
+    primeira_turma = sessao.scalar(
+        select(servico_de_conversas.Conversa).where(
+            servico_de_conversas.Conversa.turma_id == turmas[0].id
+        )
+    )
+    if primeira_turma is not None:
+        sessao.refresh(primeira_turma)
+        for autor, texto in (
+            (
+                usuarios["matematica@exemplo.test"],
+                "Pessoal, a prova de recuperação fica na quinta.",
+            ),
+            (especialista, "Combinado. Vou avisar as famílias dos que estão em busca ativa."),
+            (direcao, "Obrigada. Qualquer coisa me chamem."),
+        ):
+            servico_de_mensagens.enviar(sessao, primeira_turma, autor, conteudo={"texto": texto})
+    sessao.commit()
+
+    total_de_alunos = sessao.scalar(select(Aluno).where(Aluno.escola_id == escola.id))
+    quantos = len(list(sessao.scalars(select(Aluno))))
+    abertos = len(list(sessao.scalars(select(Alerta).where(Alerta.resolvido_em.is_(None)))))
+    sessao.close()
+
+    print("Dados fictícios criados.", file=sys.stderr)
+    print(f"  Escola: {escola.nome}", file=sys.stderr)
+    print(f"  Turmas: {len(turmas)} · Alunos: {quantos}", file=sys.stderr)
+    print(f"  Equipe: {len(EQUIPE)} usuários · Alertas abertos: {abertos}", file=sys.stderr)
+    print(f"  Entre como: {EQUIPE[0][0]} (direção)", file=sys.stderr)
+    assert total_de_alunos is not None
 
 
 if __name__ == "__main__":

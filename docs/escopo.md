@@ -2,7 +2,7 @@
 
 > Aplicativo de comunicação e acompanhamento de frequência para escolas da rede estadual de Minas Gerais.
 > Protótipo aprovado pela equipe: https://claude.ai/artifact/XzHiHkTGkWL6SPHiT9zJBW
-> Documento base para o desenvolvimento. Versão 1.2 (26/11/2026) — nome definido como **Coordena**; fases 0 e 1 implementadas.
+> Documento base para o desenvolvimento. Versão 1.3 (27/11/2026) — nome definido como **Coordena**; fases 0, 1 e 2 implementadas.
 
 ---
 
@@ -25,8 +25,8 @@ Um app web instalável no celular (PWA), com cara de aplicativo de mensagens, qu
 
 | Camada | Tecnologia | Observações |
 |---|---|---|
-| Front-end | Angular 22 + PWA | Componentes standalone, Signals, change detection sem zone.js, SheetJS para ler Excel no navegador (fase 2) |
-| Back-end | FastAPI (Python 3.12+) | Pydantic v2, SQLAlchemy 2, Alembic para migrações |
+| Front-end | Angular 22 + PWA | Componentes standalone, Signals, change detection sem zone.js |
+| Back-end | FastAPI (Python 3.12+) | Pydantic v2, SQLAlchemy 2, Alembic, openpyxl e xlrd para ler planilhas |
 | Banco | MySQL 8.4 | `utf8mb4`, UTC no banco e fuso `America/Sao_Paulo` tratado na aplicação |
 | Tempo real | WebSocket no FastAPI | Entrega de mensagens, digitando, confirmações de leitura |
 | Notificações | Web Push (VAPID, `pywebpush`) | No iPhone, só com o app adicionado à tela de início (iOS 16.4+). Chaves: `python -m app.vapid` |
@@ -70,12 +70,12 @@ Legenda: ✅ implementado · ⏳ fase seguinte.
 - ✅ RF11: Direção vê quem confirmou, quem falta e manda lembrete.
 
 ### 5.4 Frequência
-- ⏳ RF12: Indicadores: frequência média, abaixo de 75%, faltas acima de 7,5%, Pé-de-Meia em risco, faltas justificadas.
-- ⏳ RF13: Gráfico "Situação de cada turma" (alunos por faixa de frequência) e gráfico "aluno por aluno".
-- ⏳ RF14: Lista de alunos com alerta, filtros por turma e tipo, busca por nome ou matrícula.
-- ⏳ RF15: Ficha do aluno com números, alertas explicados, faltas justificadas e histórico de ações.
-- ⏳ RF16: Busca ativa: abrir, registrar contatos com a família, encerrar; o registro vai para o grupo da turma.
-- ⏳ RF17: Copiar a relação para o Conselho Tutelar, indicando quantas faltas foram justificadas.
+- ✅ RF12: Indicadores: frequência média, abaixo de 75%, faltas acima de 7,5%, Pé-de-Meia em risco, faltas justificadas.
+- ✅ RF13: Gráfico "Situação de cada turma" (alunos por faixa de frequência) e evolução de cada aluno ao longo das importações.
+- ✅ RF14: Lista de alunos com alerta, filtros por turma e tipo, busca por nome ou matrícula.
+- ✅ RF15: Ficha do aluno com números, alertas explicados, faltas justificadas e histórico de ações.
+- ✅ RF16: Busca ativa: abrir, registrar contatos com a família, encerrar; o registro vai para o grupo da turma.
+- ✅ RF17: Copiar a relação para o Conselho Tutelar, indicando quantas faltas foram justificadas.
 - ✅ RF18: Professor só vê as turmas dele (já valendo para turmas e alunos).
 
 ### 5.5 Faltas justificadas
@@ -92,15 +92,15 @@ Legenda: ✅ implementado · ⏳ fase seguinte.
 - ⏳ RF27 (opcional): Sincronizar com o Google Agenda da escola.
 
 ### 5.7 Importação de planilhas
-- ⏳ RF28: Aceitar `.xlsx`, `.xls`, `.xlsm` e `.csv`; várias abas; linhas de título antes do cabeçalho.
-- ⏳ RF29: Reconhecer colunas pelo nome e permitir ajustar o mapeamento; lembrar o formato para as próximas importações.
-- ⏳ RF30: **Dois tipos de importação**:
+- ✅ RF28: Aceitar `.xlsx`, `.xls`, `.xlsm` e `.csv`; várias abas; linhas de título antes do cabeçalho.
+- ✅ RF29: Reconhecer colunas pelo nome e permitir ajustar o mapeamento; lembrar o formato para as próximas importações.
+- ✅ RF30: **Dois tipos de importação**:
   - **Relatório completo da turma** (todos os alunos): alimenta gráficos, médias e alertas.
   - **Lista de busca ativa** (só alunos em alerta, período curto): abre ou atualiza alertas de busca ativa, sem mexer nas médias da turma.
-- ⏳ RF31: Validar linha a linha, mostrar erros, prévia do gráfico e alertas que surgem ou deixam de existir antes de aplicar.
-- ⏳ RF32: Conferir dias letivos da planilha com o calendário; quando não houver coluna de dias, calcular pelo período ou por `faltas ÷ (1 − % presença)`. *(a conta já está implementada e testada em `app/dominio/frequencia.py`)*
-- ⏳ RF33: Desfazer a última importação; histórico de importações (quem, quando, arquivo, resultado).
-- ⏳ RF34: Guardar só os campos necessários; não armazenar o arquivo original.
+- ✅ RF31: Validar linha a linha, mostrar erros, prévia do gráfico e alertas que surgem ou deixam de existir antes de aplicar.
+- ✅ RF32: Quando não houver coluna de dias letivos, o sistema calcula o período por `faltas ÷ (1 − % presença)`, pela mediana das linhas. *(a conferência contra o calendário entra na fase 3, junto do calendário)*
+- ✅ RF33: Desfazer a última importação; histórico de importações (quem, quando, arquivo, resultado).
+- ✅ RF34: Guardar só os campos necessários; não armazenar o arquivo original.
 
 ### 5.8 Arquivos (Drive da escola)
 - ⏳ RF35: Navegar no Drive compartilhado da escola com a conta de cada pessoa; o app só lista o que o Drive já permite.
@@ -173,6 +173,15 @@ GET    /avisos                          GET  /avisos/contagem
 POST   /avisos/lidos                    POST /avisos/{id}/lido
 GET    /push/chave-publica              POST/DELETE /push/inscricoes
 GET/PUT /push/preferencias
+
+GET    /frequencia/resumo?turma=        GET /frequencia/alunos?turma=&alerta=&q=&com_alerta=
+GET    /alunos/{id}/frequencia          POST /alunos/{id}/registros
+POST   /importacoes (prévia)            POST /importacoes/{id}/aplicar
+POST   /importacoes/{id}/desfazer       GET  /importacoes
+GET    /importacoes/mapeamentos
+GET    /buscas-ativas                   POST /buscas-ativas
+POST   /buscas-ativas/{id}/registros    PATCH /buscas-ativas/{id}
+GET    /conselho-tutelar/relacao
 WS     /ws                          eventos: conectado, mensagem.nova, mensagem.status,
                                     digitando, aviso.novo, conversa.atualizada
 ```
@@ -212,7 +221,7 @@ Enquanto a liberação não vier, o desenvolvimento roda com um client ID própr
 |---|---|---|
 | 0. Base | Repositório, Docker Compose, CI, autenticação Google, perfis, cadastro de turmas e usuários | ✅ entregue |
 | 1. Conversas | Mensageria em tempo real, grupos por turma, comunicados com confirmação, avisos e push | ✅ entregue |
-| 2. Frequência | Importação (dois tipos), gráficos, alertas, ficha do aluno, busca ativa, lista do Conselho Tutelar | a fazer |
+| 2. Frequência | Importação (dois tipos), gráficos, alertas, ficha do aluno, busca ativa, lista do Conselho Tutelar | ✅ entregue |
 | 3. Justificadas e calendário | Faltas justificadas com documento, calendário letivo e eventos | a fazer |
 | 4. Drive | Navegação com permissões, compartilhamento em conversa, pedidos de acesso | a fazer |
 | 5. Piloto | Uma escola, 2 ou 3 turmas, um trimestre, com dados reais só em produção | a fazer |

@@ -15,9 +15,11 @@ def saude(sessao: SessaoBanco) -> dict:
         banco = "ok"
     except Exception:
         banco = "indisponivel"
+    config = obter_config()
     return {
         "aplicacao": "coordena-api",
         "versao": __version__,
-        "ambiente": obter_config().ambiente,
+        "ambiente": config.ambiente,
         "banco": banco,
+        "modo_demonstracao": config.modo_demonstracao and not config.producao,
     }

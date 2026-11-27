@@ -5,6 +5,40 @@ versionamento semantico.
 
 ## [Nao publicado]
 
+## [0.3.0] - 2026-11-27
+
+### Adicionado
+
+- Fase 2 (Frequencia).
+- Importacao de planilhas .xlsx, .xlsm, .xls e .csv, com varias abas e linhas de
+  titulo antes do cabecalho (RF28).
+- Reconhecimento automatico das colunas, ajuste manual e memoria do formato por
+  escola, pela assinatura do cabecalho (RF29).
+- Dois tipos de importacao: relatorio completo da turma e lista de busca ativa,
+  com regras diferentes de abertura e fechamento de alertas (RF30).
+- Previa antes de aplicar: erros linha a linha, alunos e turmas novos, faixas de
+  frequencia e quais alertas surgem ou deixam de existir (RF31).
+- Calculo dos dias letivos do periodo quando a planilha nao traz a coluna, por
+  `faltas / (1 - % presenca)`, usando a mediana das linhas (RF32).
+- Desfazer a ultima importacao e historico de quem importou o que (RF33).
+- Painel com indicadores, situacao de cada turma e lista de alunos com filtros
+  por turma, tipo de alerta e busca por nome ou matricula (RF12 a RF14).
+- Ficha do aluno com numeros, alertas explicados com a base legal, evolucao ao
+  longo das importacoes e historico (RF15).
+- Busca ativa: abrir, registrar contatos com a familia e encerrar com resultado;
+  cada passo vai para o grupo da turma (RF16).
+- Relacao do Conselho Tutelar com texto pronto para copiar, indicando quantas
+  faltas foram justificadas (RF17).
+- Semeador de demonstracao: escola ficticia com 126 alunos, cinco turmas, duas
+  importacoes e buscas ativas em andamento.
+- Modo de demonstracao (`COORDENA_MODO_DEMONSTRACAO`), que permite entrar sem
+  Google; desligado por padrao e recusado em producao.
+
+### Alterado
+
+- A planilha passou a ser lida no servidor, e nao no navegador com SheetJS
+  (ver docs/decisoes.md, D18).
+
 ## [0.2.0] - 2026-11-26
 
 ### Adicionado

@@ -43,6 +43,11 @@ class Configuracoes(BaseSettings):
     vapid_privada: str = ""
     vapid_contato: str = "coordena@exemplo.test"
 
+    # Modo de demonstracao: permite entrar sem Google, escolhendo um usuario ja
+    # cadastrado. Serve para apresentar o sistema antes de a SEE-MG liberar o app
+    # no Google Workspace. NUNCA em producao - o proprio codigo recusa.
+    modo_demonstracao: bool = False
+
     # Anexos de mensagens (RF06)
     pasta_anexos: str = "./dados/anexos"
     anexo_tamanho_maximo_mb: int = 15

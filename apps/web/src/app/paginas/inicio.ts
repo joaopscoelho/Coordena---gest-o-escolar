@@ -101,6 +101,13 @@ export class Inicio {
 
   protected readonly modulos: Modulo[] = [
     {
+      titulo: 'Equipe',
+      descricao: 'Aprovação de quem entra, perfis e atribuição de turmas.',
+      fase: 'Fase 0',
+      pronto: true,
+      caminho: '/equipe',
+    },
+    {
       titulo: 'Turmas e alunos',
       descricao: 'Cadastro das turmas pelo código da SEE-MG e dos alunos de cada turma.',
       fase: 'Fase 0',
@@ -123,9 +130,10 @@ export class Inicio {
     },
     {
       titulo: 'Frequência',
-      descricao: 'Importação das planilhas, gráficos, alertas e busca ativa.',
+      descricao: 'Importação das planilhas, gráficos, alertas, ficha do aluno e busca ativa.',
       fase: 'Fase 2',
-      pronto: false,
+      pronto: true,
+      caminho: '/frequencia',
     },
     {
       titulo: 'Faltas justificadas e calendário',

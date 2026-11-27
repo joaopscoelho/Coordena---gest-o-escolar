@@ -19,10 +19,10 @@ interface ItemDaBarra {
 
 const ITENS: ItemDaBarra[] = [
   { caminho: '/conversas', rotulo: 'Conversas', icone: '◉', selo: 'conversas' },
+  { caminho: '/frequencia', rotulo: 'Frequência', icone: '▤' },
   { caminho: '/comunicados', rotulo: 'Comunicados', icone: '◆' },
   { caminho: '/avisos', rotulo: 'Avisos', icone: '◷', selo: 'avisos' },
   { caminho: '/turmas', rotulo: 'Turmas', icone: '◫' },
-  { caminho: '/equipe', rotulo: 'Equipe', icone: '◇', capacidade: 'usuarios.aprovar' },
 ];
 
 @Component({

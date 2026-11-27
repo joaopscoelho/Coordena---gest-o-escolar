@@ -51,6 +51,11 @@ export class Api {
     return this.http.delete<T>(this.url(caminho)).pipe(catchError(traduzirErro));
   }
 
+  /** Envio de formulário com arquivo e campos (importação de planilha). */
+  postFormData<T>(caminho: string, corpo: FormData): Observable<T> {
+    return this.http.post<T>(this.url(caminho), corpo).pipe(catchError(traduzirErro));
+  }
+
   /** Envio de arquivo (RF06): o navegador monta o multipart. */
   enviarArquivo<T>(caminho: string, arquivo: File): Observable<T> {
     const corpo = new FormData();

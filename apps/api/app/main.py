@@ -24,6 +24,8 @@ from app.rotas import (
     avisos,
     comunicados,
     conversas,
+    frequencia,
+    importacoes,
     saude,
     turmas,
     usuarios,
@@ -111,4 +113,6 @@ app.include_router(conversas.rotas)
 app.include_router(comunicados.rotas)
 app.include_router(anexos.rotas)
 app.include_router(avisos.rotas)
+app.include_router(frequencia.rotas)
+app.include_router(importacoes.rotas)
 app.include_router(ws.rotas)

@@ -40,25 +40,21 @@ recalcula quem entra no canal e nos grupos de turma a partir do perfil e da
 atribuição de aulas, na entrada de cada pessoa e quando a direção muda perfil ou
 turmas.
 
+### Fase 2 — migração `0003_frequencia`
+
+| Tabela | Para que serve |
+|---|---|
+| `importacao` | cada planilha processada: tipo, situação, linhas, erros e resumo do que mudou |
+| `mapeamento_colunas` | o formato de planilha de cada escola, lembrado pela assinatura do cabeçalho |
+| `frequencia_snapshot` | o retrato dos números de um aluno numa importação (ver D19) |
+| `alerta` | alerta aberto sobre um aluno; fecha sozinho quando a situação melhora |
+| `busca_ativa` | acompanhamento de quem parou de vir, da abertura ao resultado |
+| `registro_aluno` | histórico do aluno: observação, contato com a família, ocorrência |
+
+O arquivo da planilha não é guardado em lugar nenhum (RF34). O que fica é o
+retrato dos números e a assinatura do cabeçalho.
+
 ## O que entra nas próximas fases
-
-### Fase 2 — frequência
-
-```
-importacao(id, escola_id, tipo[completo|busca_ativa], arquivo_nome, data_exportacao,
-           periodo_inicio, periodo_fim, linhas, erros_json, criado_por, criado_em, desfeita_em)
-mapeamento_colunas(id, escola_id, assinatura_cabecalho, mapa_json)
-frequencia_snapshot(id, importacao_id, aluno_id, dias_letivos, faltas,
-                    faltas_justificadas_importadas, dias_mes, faltas_mes, faltas_seguidas,
-                    media, percentual_presenca)
-alerta(id, aluno_id, tipo, severidade, aberto_em, resolvido_em, importacao_id)
-busca_ativa(id, aluno_id, aberta_por, aberta_em, status, encerrada_em, resultado)
-registro_aluno(id, aluno_id, tipo[observacao|contato|ocorrencia|busca|justificativa],
-               texto, autor_id, criado_em, mensagem_id NULL)
-```
-
-`frequencia_snapshot` guarda o retrato de cada importação em vez de sobrescrever números:
-é o que permite desfazer a última importação (RF33) e mostrar a evolução do aluno.
 
 ### Fase 3 — justificadas e calendário
 

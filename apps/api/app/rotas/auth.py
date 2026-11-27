@@ -26,6 +26,7 @@ from app.core.seguranca import (
 )
 from app.core.tempo import agora_utc
 from app.esquemas.comuns import (
+    EntradaDemonstracao,
     EntradaGoogle,
     EscolaResumo,
     Mensagem,
@@ -185,6 +186,75 @@ def entrar_com_google(
     token, expira_em = criar_token_sessao(usuario.id, usuario.sessao_versao)
     definir_cookies(resposta, token, gerar_token_csrf())
     return _montar_usuario_atual(usuario, escola, expira_em)
+
+
+@rotas.post("/auth/demonstracao", response_model=UsuarioAtual)
+def entrar_para_demonstracao(
+    corpo: EntradaDemonstracao,
+    pedido: Request,
+    resposta: Response,
+    sessao: SessaoBanco,
+) -> UsuarioAtual:
+    """Entrada sem Google, só para apresentar o sistema.
+
+    Existe porque a liberação do app no Google Workspace da rede depende da
+    SEE-MG (escopo, seção 11) e a escola precisa poder mostrar o produto antes
+    disso. Três travas: a rota só existe com COORDENA_MODO_DEMONSTRACAO ligado,
+    nunca responde em produção, e só aceita quem já está cadastrado — ela não
+    cria conta nenhuma.
+    """
+    config = obter_config()
+    if not config.modo_demonstracao or config.producao:
+        # Em produção a rota nem admite existir.
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail={"codigo": "nao_encontrado"}
+        )
+
+    escola = _escola_da_instalacao(sessao)
+    usuario = sessao.scalar(
+        select(Usuario).where(Usuario.escola_id == escola.id, Usuario.email == corpo.email.lower())
+    )
+    if usuario is None or not usuario.ativo:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={
+                "codigo": "usuario_desconhecido",
+                "mensagem": "Este e-mail não está cadastrado nesta instalação.",
+            },
+        )
+
+    marcar_acesso(sessao, usuario)
+    servico_de_conversas.sincronizar_conversas(sessao, usuario)
+    auditoria.registrar(
+        sessao,
+        usuario_id=usuario.id,
+        acao="entrada_demonstracao",
+        entidade="usuario",
+        entidade_id=usuario.id,
+        dados={"perfil": str(usuario.perfil)},
+        ip=endereco_do_pedido(pedido),
+    )
+
+    token, expira_em = criar_token_sessao(usuario.id, usuario.sessao_versao)
+    definir_cookies(resposta, token, gerar_token_csrf())
+    return _montar_usuario_atual(usuario, escola, expira_em)
+
+
+@rotas.get("/auth/demonstracao/usuarios")
+def usuarios_para_demonstracao(sessao: SessaoBanco) -> list[dict]:
+    """Quem está disponível para entrar na demonstração."""
+    config = obter_config()
+    if not config.modo_demonstracao or config.producao:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail={"codigo": "nao_encontrado"}
+        )
+    pessoas = sessao.scalars(
+        select(Usuario).where(Usuario.ativo.is_(True)).order_by(Usuario.perfil, Usuario.nome)
+    )
+    return [
+        {"email": pessoa.email, "nome": pessoa.nome, "perfil": str(pessoa.perfil)}
+        for pessoa in pessoas
+    ]
 
 
 @rotas.get("/me", response_model=UsuarioAtual)

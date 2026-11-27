@@ -1,7 +1,15 @@
 import { AfterViewInit, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 
+import { Api } from '../nucleo/api';
 import { Google } from '../nucleo/google';
 import { Sessao } from '../nucleo/sessao';
+
+interface PessoaDaDemonstracao {
+  email: string;
+  nome: string;
+  perfil: string;
+}
 
 @Component({
   selector: 'co-entrada',
@@ -24,6 +32,24 @@ import { Sessao } from '../nucleo/sessao';
 
         @if (sessao.carregando()) {
           <p class="ajuda">Entrando…</p>
+        }
+
+        @if (demonstracao()) {
+          <section class="demonstracao">
+            <p class="aviso atencao">
+              Modo de demonstração ligado. Entre como uma das pessoas abaixo, sem senha.
+            </p>
+            <ul>
+              @for (pessoa of pessoas(); track pessoa.email) {
+                <li>
+                  <button type="button" class="secundario" (click)="entrarComo(pessoa)">
+                    <strong>{{ pessoa.nome }}</strong>
+                    <small>{{ pessoa.perfil }}</small>
+                  </button>
+                </li>
+              }
+            </ul>
+          </section>
         }
 
         <p class="rodape">
@@ -85,19 +111,102 @@ import { Sessao } from '../nucleo/sessao';
       min-height: 44px;
     }
 
+    .demonstracao {
+      margin-top: 1.25rem;
+      text-align: left;
+    }
+
+    .demonstracao ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.4rem;
+    }
+
+    .demonstracao button {
+      width: 100%;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0;
+      border-radius: var(--raio);
+      padding: 0.5rem 0.8rem;
+    }
+
+    .demonstracao small {
+      color: var(--texto-suave);
+      font-weight: 400;
+      font-size: 0.78rem;
+    }
+
     .rodape {
       margin: 1.5rem 0 0;
       font-size: 0.8rem;
       color: var(--texto-suave);
+    }
+
+    .demonstracao {
+      margin-top: 1.25rem;
+      text-align: left;
+    }
+
+    .demonstracao ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.4rem;
+    }
+
+    .demonstracao button {
+      width: 100%;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0;
+      border-radius: var(--raio);
+      padding: 0.5rem 0.8rem;
+    }
+
+    .demonstracao small {
+      color: var(--texto-suave);
+      font-weight: 400;
+      font-size: 0.78rem;
     }
   `,
 })
 export class Entrada implements AfterViewInit {
   protected readonly sessao = inject(Sessao);
   private readonly google = inject(Google);
+  private readonly api = inject(Api);
 
   private readonly botaoDoGoogle = viewChild.required<ElementRef<HTMLElement>>('botaoDoGoogle');
   protected readonly erroDeConfiguracao = signal<string | null>(null);
+  protected readonly demonstracao = signal(false);
+  protected readonly pessoas = signal<PessoaDaDemonstracao[]>([]);
+
+  constructor() {
+    void this.verificarDemonstracao();
+  }
+
+  /** O atalho de demonstração só aparece se o servidor disser que está ligado. */
+  private async verificarDemonstracao(): Promise<void> {
+    try {
+      const saude = await firstValueFrom(this.api.get<{ modo_demonstracao: boolean }>('/saude'));
+      if (!saude.modo_demonstracao) {
+        return;
+      }
+      this.demonstracao.set(true);
+      this.pessoas.set(
+        await firstValueFrom(this.api.get<PessoaDaDemonstracao[]>('/auth/demonstracao/usuarios')),
+      );
+    } catch {
+      // Sem resposta do servidor: a tela segue só com a entrada do Google.
+    }
+  }
+
+  protected async entrarComo(pessoa: PessoaDaDemonstracao): Promise<void> {
+    await this.sessao.entrarParaDemonstracao(pessoa.email);
+  }
 
   async ngAfterViewInit(): Promise<void> {
     try {
