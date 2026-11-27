@@ -5,6 +5,32 @@ versionamento semantico.
 
 ## [Nao publicado]
 
+## [0.4.0] - 2026-11-27
+
+### Adicionado
+
+- Fase 3 (Justificadas e calendario).
+- Calendario letivo com trimestres, feriados, recessos, dias sem aula e sabados
+  letivos; contagem de dias letivos do ano, ate hoje e restantes, com alerta
+  quando o ano nao fecha os 200 dias da LDB (RF23, RF25).
+- Eventos do calendario com publico e opcao de publicar no canal de comunicados;
+  aviso automatico dos eventos dos proximos dias (RF24, RF26).
+- Faltas justificadas com periodo, motivo, documento e observacao; os dias
+  letivos do periodo saem do calendario da escola (RF19).
+- Aviso aos professores da turma com o periodo, sem o motivo; para exercicios
+  domiciliares, com o lembrete de preparar atividades (RF20).
+- Motivo e documento restritos a direcao, especialista e secretaria, com
+  auditoria separada de quem consultou o motivo (RF21).
+- Bloqueio de periodos sobrepostos e aviso quando o periodo tem mais dias
+  letivos do que as faltas registradas na importacao (RF22).
+- Calendario 2026 da rede no semeador, com feriados e dois sabados letivos.
+
+### Corrigido
+
+- Datas sem hora apareciam um dia antes: `new Date('2026-02-04')` e meia-noite em
+  UTC, que no horario de Brasilia ainda e dia 3. O calendario letivo e os
+  periodos de falta justificada mostravam a data errada.
+
 ## [0.3.0] - 2026-11-27
 
 ### Adicionado

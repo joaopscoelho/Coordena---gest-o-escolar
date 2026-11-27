@@ -9,9 +9,20 @@ export function porcentagem(fracao: number | null | undefined, casas = 1): strin
   return `${(fracao * 100).toFixed(casas).replace('.', ',')}%`;
 }
 
+/** Uma data sem hora, como "2026-02-04", vinda da API. */
+const SO_DATA = /^(\d{4})-(\d{2})-(\d{2})$/;
+
 export function dataCurta(iso: string | null | undefined): string {
   if (!iso) {
     return '—';
+  }
+  // Data sem hora não pode passar pelo fuso: `new Date('2026-02-04')` é meia-noite
+  // em UTC, que no horário de Brasília ainda é dia 3. O calendário letivo e os
+  // períodos de falta justificada apareceriam um dia antes.
+  const partes = SO_DATA.exec(iso);
+  if (partes) {
+    const [, ano, mes, dia] = partes;
+    return `${dia}/${mes}/${ano}`;
   }
   return new Date(iso).toLocaleDateString('pt-BR', {
     day: '2-digit',

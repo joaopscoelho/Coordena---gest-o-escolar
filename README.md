@@ -7,7 +7,7 @@ de mensagens.
 O documento de escopo completo está em [`docs/escopo.md`](docs/escopo.md); as decisões
 técnicas e o porquê de cada uma estão em [`docs/decisoes.md`](docs/decisoes.md).
 
-**Fase atual: 2 (Frequência).** Já funcionam:
+**Fase atual: 3 (Justificadas e calendário).** Já funcionam:
 
 - entrada com a conta institucional do Google, aprovação de usuários pela direção,
   perfis de acesso, turmas pelo código da SEE-MG, alunos e trilha de auditoria;
@@ -20,7 +20,10 @@ técnicas e o porquê de cada uma estão em [`docs/decisoes.md`](docs/decisoes.m
 - painel de frequência com indicadores, situação de cada turma e ficha do aluno;
 - alertas automáticos (reprovação por falta, Conselho Tutelar, busca ativa, Pé-de-Meia);
 - busca ativa do começo ao fim, com cada passo registrado no grupo da turma;
-- relação do Conselho Tutelar com texto pronto para copiar.
+- relação do Conselho Tutelar com texto pronto para copiar;
+- calendário letivo com trimestres, feriados e sábados letivos, contando os 200 dias;
+- faltas justificadas com documento, contadas pelo calendário, com o motivo restrito
+  a quem pode vê-lo.
 
 As regras de frequência previstas na legislação (RN01 a RN08) estão codificadas como
 funções puras, com um teste por regra e a base legal citada no código.
@@ -126,8 +129,12 @@ Um roteiro curto de demonstração:
    de aplicar — e o botão de desfazer no histórico.
 5. Entre como **Rui Imaginário Costa** (especialista), filtre por busca ativa, abra
    uma e registre um contato: o registro aparece no grupo da turma, em **Conversas**.
-6. Entre como **Paulo Inventado Rocha** (professor) para mostrar que ele só enxerga
-   as turmas dele.
+6. Em **Calendário**, mostre os 207 dias letivos de 2026, os trimestres e o sábado
+   letivo que soma um dia.
+7. Na ficha de um aluno, registre uma falta justificada: o sistema conta os dias
+   letivos pelo calendário e avisa que atestado não tira a falta da conta.
+8. Entre como **Paulo Inventado Rocha** (professor) para mostrar que ele só enxerga
+   as turmas dele — e que vê o período da justificativa, nunca o motivo.
 
 > Em desenvolvimento, o app e a API precisam estar no mesmo hostname (os dois em
 > `localhost`). O cookie de sessão é `SameSite=Lax`: entre `127.0.0.1` e `localhost`
@@ -146,12 +153,12 @@ apps/api/        FastAPI, SQLAlchemy 2, Alembic
                  alertas, frequência e busca ativa
   app/tempo_real.py  entrega de eventos pelo WebSocket
   migracoes/     migrações do Alembic
-  testes/        pytest (233 testes)
+  testes/        pytest (284 testes)
 apps/web/        Angular 22, standalone, signals, change detection sem zone.js, PWA
   src/app/nucleo/    sessão, cliente da API, guardas, tempo real, avisos, push, formatações
   src/app/paginas/   entrada, pendente, início, conversas, conversa, comunicados,
                      avisos, frequência, importar, ficha do aluno, conselho
-                     tutelar, turmas, equipe, conta
+                     tutelar, calendário, turmas, equipe, conta
   src/app/layout/    casca do app com a barra inferior
 infra/           Dockerfiles e inicialização do MySQL
 docs/            escopo, decisões e modelo de dados
@@ -197,6 +204,5 @@ Três regras valem desde já:
 
 | Fase | Conteúdo |
 |---|---|
-| 3 | Faltas justificadas com documento, calendário letivo e eventos |
 | 4 | Arquivos do Drive da escola com as permissões de cada pessoa |
 | 5 | Piloto em uma escola, 2 ou 3 turmas, um trimestre |

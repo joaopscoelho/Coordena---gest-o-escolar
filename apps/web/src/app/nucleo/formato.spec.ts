@@ -29,6 +29,17 @@ describe('dataCurta', () => {
     // 2026-02-04T02:00:00Z ainda é 3 de fevereiro em Brasília.
     expect(dataCurta('2026-02-04T02:00:00Z')).toBe('03/02/2026');
   });
+
+  it('data sem hora não muda de dia por causa do fuso', () => {
+    // O início do ano letivo é 4 de fevereiro e precisa aparecer como 4.
+    expect(dataCurta('2026-02-04')).toBe('04/02/2026');
+    expect(dataCurta('2026-12-18')).toBe('18/12/2026');
+    expect(dataCurta('2026-01-01')).toBe('01/01/2026');
+  });
+
+  it('mostra um traço quando não há data', () => {
+    expect(dataCurta(null)).toBe('—');
+  });
 });
 
 describe('desdeQuando', () => {

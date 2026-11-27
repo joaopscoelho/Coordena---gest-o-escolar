@@ -3,6 +3,17 @@
 from app.modelos.aluno import Aluno
 from app.modelos.auditoria import Auditoria
 from app.modelos.aviso import Aviso, PreferenciaNotificacao, PushInscricao, TipoAviso
+from app.modelos.calendario import (
+    Calendario,
+    DiaDoCalendario,
+    Evento,
+    FaltaJustificada,
+    MotivoLegal,
+    Periodo,
+    PublicoDoEvento,
+    TipoDeDia,
+    TipoDeEvento,
+)
 from app.modelos.conversa import Conversa, ConversaMembro, TipoConversa
 from app.modelos.escola import Escola
 from app.modelos.frequencia import (
@@ -38,17 +49,24 @@ __all__ = [
     "Auditoria",
     "Aviso",
     "BuscaAtiva",
+    "Calendario",
     "Comunicado",
     "ComunicadoLeitura",
     "Conversa",
     "ConversaMembro",
+    "DiaDoCalendario",
     "Escola",
+    "Evento",
+    "FaltaJustificada",
     "FrequenciaSnapshot",
     "Importacao",
     "MapeamentoColunas",
+    "MotivoLegal",
     "Mensagem",
     "MensagemStatus",
     "PreferenciaNotificacao",
+    "Periodo",
+    "PublicoDoEvento",
     "PushInscricao",
     "RegistroAluno",
     "ResultadoBuscaAtiva",
@@ -56,6 +74,8 @@ __all__ = [
     "SituacaoBuscaAtiva",
     "SituacaoImportacao",
     "TipoAlerta",
+    "TipoDeDia",
+    "TipoDeEvento",
     "TipoAviso",
     "TipoImportacao",
     "TipoRegistro",

@@ -2,7 +2,7 @@
 
 > Aplicativo de comunicação e acompanhamento de frequência para escolas da rede estadual de Minas Gerais.
 > Protótipo aprovado pela equipe: https://claude.ai/artifact/XzHiHkTGkWL6SPHiT9zJBW
-> Documento base para o desenvolvimento. Versão 1.3 (27/11/2026) — nome definido como **Coordena**; fases 0, 1 e 2 implementadas.
+> Documento base para o desenvolvimento. Versão 1.4 (27/11/2026) — nome definido como **Coordena**; fases 0 a 3 implementadas.
 
 ---
 
@@ -79,16 +79,16 @@ Legenda: ✅ implementado · ⏳ fase seguinte.
 - ✅ RF18: Professor só vê as turmas dele (já valendo para turmas e alunos).
 
 ### 5.5 Faltas justificadas
-- ⏳ RF19: Registrar período (datas), motivo, documento (foto ou PDF) e observação; o app conta os dias letivos do período pelo calendário.
-- ⏳ RF20: Avisar os professores da turma sem mostrar o motivo. Para exercícios domiciliares, avisar que é preciso preparar atividades.
-- ⏳ RF21: Motivo e documento visíveis só para direção, especialista e secretaria (dado de saúde, LGPD).
-- ⏳ RF22: Impedir sobreposição de períodos e avisar quando o período tem mais dias do que faltas registradas.
+- ✅ RF19: Registrar período (datas), motivo, documento (foto ou PDF) e observação; o app conta os dias letivos do período pelo calendário.
+- ✅ RF20: Avisar os professores da turma sem mostrar o motivo. Para exercícios domiciliares, avisar que é preciso preparar atividades.
+- ✅ RF21: Motivo e documento visíveis só para direção, especialista e secretaria (dado de saúde, LGPD).
+- ✅ RF22: Impedir sobreposição de períodos e avisar quando o período tem mais dias do que faltas registradas.
 
 ### 5.6 Calendário letivo
-- ⏳ RF23: Cadastro do calendário anual: início, fim, trimestres, feriados, recessos, dias sem aula, sábados letivos.
-- ⏳ RF24: Eventos (reunião, prazo, avaliação, conselho de classe, evento da escola) com público e opção de avisar no canal de comunicados.
-- ⏳ RF25: Contagem de dias letivos (ano, até hoje, restantes, por trimestre) e alerta se o ano ficar abaixo de 200.
-- ⏳ RF26: Avisos automáticos de eventos dos próximos dias.
+- ✅ RF23: Cadastro do calendário anual: início, fim, trimestres, feriados, recessos, dias sem aula, sábados letivos.
+- ✅ RF24: Eventos (reunião, prazo, avaliação, conselho de classe, evento da escola) com público e opção de avisar no canal de comunicados.
+- ✅ RF25: Contagem de dias letivos (ano, até hoje, restantes, por trimestre) e alerta se o ano ficar abaixo de 200.
+- ✅ RF26: Avisos automáticos de eventos dos próximos dias.
 - ⏳ RF27 (opcional): Sincronizar com o Google Agenda da escola.
 
 ### 5.7 Importação de planilhas
@@ -98,7 +98,7 @@ Legenda: ✅ implementado · ⏳ fase seguinte.
   - **Relatório completo da turma** (todos os alunos): alimenta gráficos, médias e alertas.
   - **Lista de busca ativa** (só alunos em alerta, período curto): abre ou atualiza alertas de busca ativa, sem mexer nas médias da turma.
 - ✅ RF31: Validar linha a linha, mostrar erros, prévia do gráfico e alertas que surgem ou deixam de existir antes de aplicar.
-- ✅ RF32: Quando não houver coluna de dias letivos, o sistema calcula o período por `faltas ÷ (1 − % presença)`, pela mediana das linhas. *(a conferência contra o calendário entra na fase 3, junto do calendário)*
+- ✅ RF32: Quando não houver coluna de dias letivos, o sistema calcula o período por `faltas ÷ (1 − % presença)`, pela mediana das linhas; com o calendário cadastrado, a contagem dos períodos de justificativa sai dele.
 - ✅ RF33: Desfazer a última importação; histórico de importações (quem, quando, arquivo, resultado).
 - ✅ RF34: Guardar só os campos necessários; não armazenar o arquivo original.
 
@@ -182,6 +182,14 @@ GET    /importacoes/mapeamentos
 GET    /buscas-ativas                   POST /buscas-ativas
 POST   /buscas-ativas/{id}/registros    PATCH /buscas-ativas/{id}
 GET    /conselho-tutelar/relacao
+
+GET    /calendario/{ano}                POST /calendario
+POST   /calendario/{ano}/dias           DELETE /calendario/{ano}/dias/{id}
+GET    /calendario/{ano}/eventos        POST /calendario/{ano}/eventos
+DELETE /calendario/{ano}/eventos/{id}   POST /calendario/{ano}/avisos
+GET    /calendario/{ano}/hoje
+POST   /faltas-justificadas/conferir
+POST   /alunos/{id}/faltas-justificadas GET /alunos/{id}/faltas-justificadas
 WS     /ws                          eventos: conectado, mensagem.nova, mensagem.status,
                                     digitando, aviso.novo, conversa.atualizada
 ```
@@ -222,7 +230,7 @@ Enquanto a liberação não vier, o desenvolvimento roda com um client ID própr
 | 0. Base | Repositório, Docker Compose, CI, autenticação Google, perfis, cadastro de turmas e usuários | ✅ entregue |
 | 1. Conversas | Mensageria em tempo real, grupos por turma, comunicados com confirmação, avisos e push | ✅ entregue |
 | 2. Frequência | Importação (dois tipos), gráficos, alertas, ficha do aluno, busca ativa, lista do Conselho Tutelar | ✅ entregue |
-| 3. Justificadas e calendário | Faltas justificadas com documento, calendário letivo e eventos | a fazer |
+| 3. Justificadas e calendário | Faltas justificadas com documento, calendário letivo e eventos | ✅ entregue |
 | 4. Drive | Navegação com permissões, compartilhamento em conversa, pedidos de acesso | a fazer |
 | 5. Piloto | Uma escola, 2 ou 3 turmas, um trimestre, com dados reais só em produção | a fazer |
 

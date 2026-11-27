@@ -30,8 +30,10 @@ from app.modelos import (
     Usuario,
     UsuarioTurma,
 )
+from app.modelos.calendario import PublicoDoEvento, TipoDeDia, TipoDeEvento
 from app.modelos.frequencia import ResultadoBuscaAtiva, TipoImportacao
 from app.servicos import busca_ativa as servico_de_busca
+from app.servicos import calendario as servico_de_calendario
 from app.servicos import comunicados as servico_de_comunicados
 from app.servicos import conversas as servico_de_conversas
 from app.servicos import importacao as servico_de_importacao
@@ -277,6 +279,40 @@ def semear() -> None:  # noqa: PLR0915
         servico_de_conversas.sincronizar_conversas(sessao, usuario)
     sessao.flush()
 
+    # ------------------------------------------------------------- calendário
+    # Calendário 2026 da rede (RN09): início 4/2, recessos em julho e outubro,
+    # fim 18/12, modelo trimestral.
+    calendario = servico_de_calendario.criar(
+        sessao,
+        escola,
+        ano=2026,
+        inicio=date(2026, 2, 4),
+        fim=date(2026, 12, 18),
+        periodos=[
+            {"nome": "1º trimestre", "inicio": date(2026, 2, 4), "fim": date(2026, 5, 15)},
+            {"nome": "2º trimestre", "inicio": date(2026, 5, 18), "fim": date(2026, 9, 4)},
+            {"nome": "3º trimestre", "inicio": date(2026, 9, 8), "fim": date(2026, 12, 18)},
+        ],
+    )
+    for inicio, fim, nome, tipo in (
+        (date(2026, 2, 16), date(2026, 2, 17), "Carnaval", TipoDeDia.FERIADO),
+        (date(2026, 4, 3), date(2026, 4, 3), "Sexta-feira Santa", TipoDeDia.FERIADO),
+        (date(2026, 4, 21), date(2026, 4, 21), "Tiradentes", TipoDeDia.FERIADO),
+        (date(2026, 5, 1), date(2026, 5, 1), "Dia do Trabalho", TipoDeDia.FERIADO),
+        (date(2026, 6, 4), date(2026, 6, 4), "Corpus Christi", TipoDeDia.FERIADO),
+        (date(2026, 7, 20), date(2026, 7, 31), "Recesso de julho", TipoDeDia.RECESSO),
+        (date(2026, 9, 7), date(2026, 9, 7), "Independência", TipoDeDia.FERIADO),
+        (date(2026, 10, 13), date(2026, 10, 16), "Recesso de outubro", TipoDeDia.RECESSO),
+        (date(2026, 11, 2), date(2026, 11, 2), "Finados", TipoDeDia.FERIADO),
+        (date(2026, 11, 20), date(2026, 11, 20), "Consciência Negra", TipoDeDia.FERIADO),
+        (date(2026, 3, 14), date(2026, 3, 14), "Sábado letivo", TipoDeDia.SABADO_LETIVO),
+        (date(2026, 8, 15), date(2026, 8, 15), "Sábado letivo", TipoDeDia.SABADO_LETIVO),
+    ):
+        servico_de_calendario.marcar_dia(
+            sessao, calendario, inicio=inicio, fim=fim, nome=nome, tipo=tipo
+        )
+    sessao.flush()
+
     # ------------------------------------------------------------- frequência
     usados: set[str] = set()
     matricula = 20260001
@@ -305,6 +341,7 @@ def semear() -> None:  # noqa: PLR0915
         sessao.flush()
 
     # ------------------------------------------------------------- busca ativa
+    from app.modelos.calendario import FaltaJustificada
     from app.modelos.frequencia import Alerta, FrequenciaSnapshot, TipoAlerta
 
     candidatos = list(
@@ -391,6 +428,69 @@ def semear() -> None:  # noqa: PLR0915
         urgente=True,
     )
     sessao.flush()
+
+    # ------------------------------------------------------------- eventos
+    for titulo, quando, tipo, publico in (
+        (
+            "Conselho de classe do 3º trimestre",
+            date(2026, 12, 3),
+            TipoDeEvento.CONSELHO_DE_CLASSE,
+            PublicoDoEvento.EQUIPE,
+        ),
+        (
+            "Entrega dos diários no DED+",
+            date(2026, 12, 4),
+            TipoDeEvento.PRAZO,
+            PublicoDoEvento.PROFESSORES,
+        ),
+        ("Reunião de pais", date(2026, 12, 12), TipoDeEvento.REUNIAO, PublicoDoEvento.ESCOLA),
+    ):
+        servico_de_calendario.criar_evento(
+            sessao, calendario, direcao, titulo=titulo, tipo=tipo, inicio=quando, publico=publico
+        )
+    sessao.flush()
+
+    # ------------------------------------------------------------- faltas justificadas
+    from app.modelos.calendario import MotivoLegal
+    from app.servicos import justificadas as servico_de_justificadas
+
+    for inicio, fim, motivo, observacao in (
+        (
+            date(2026, 10, 5),
+            date(2026, 10, 9),
+            MotivoLegal.ATESTADO,
+            "Atestado de cinco dias entregue na secretaria.",
+        ),
+        (
+            date(2026, 9, 1),
+            date(2026, 10, 30),
+            MotivoLegal.EXERCICIOS_DOMICILIARES,
+            "Cirurgia com recuperação longa; atividades combinadas com os professores.",
+        ),
+    ):
+        candidato = sessao.scalar(
+            select(Aluno)
+            .join(FrequenciaSnapshot, FrequenciaSnapshot.aluno_id == Aluno.id)
+            .where(
+                FrequenciaSnapshot.faltas > 20,
+                Aluno.id.not_in(
+                    select(FaltaJustificada.aluno_id).where(FaltaJustificada.aluno_id.is_not(None))
+                ),
+            )
+            .limit(1)
+        )
+        if candidato is not None:
+            servico_de_justificadas.registrar(
+                sessao,
+                candidato,
+                secretaria,
+                inicio=inicio,
+                fim=fim,
+                motivo=motivo,
+                observacao=observacao,
+                calendario=calendario,
+            )
+            sessao.flush()
 
     # ------------------------------------------------------------- conversas da turma
     primeira_turma = sessao.scalar(

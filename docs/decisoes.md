@@ -182,3 +182,42 @@ nenhuma. Toda entrada por essa porta vai para a auditoria com a ação
 `entrada_demonstracao`, distinta da entrada normal. Os testes cobrem exatamente
 esses três pontos, porque o risco aqui não é a funcionalidade falhar: é ela
 funcionar onde não devia.
+
+## D22 — `dia_do_calendario` em vez de `dia_nao_letivo`
+
+A seção 8 do escopo previa `dia_nao_letivo`. A tabela guarda também o sábado
+letivo, que **soma** um dia em vez de tirar, então o nome ficaria mentindo. É uma
+tabela de dias marcados no calendário, com um tipo que diz se o dia entra ou sai
+da conta.
+
+## D23 — A contagem de dias letivos é função pura
+
+`app/dominio/calendario.py` recebe datas e faixas marcadas e devolve números, sem
+banco e sem framework — igual às regras de frequência (D04). É a conta que decide
+se o ano fecha os 200 dias da LDB e quantos dias uma falta justificada cobre; se
+ela errar, erra o ano inteiro da escola. Vinte testes cobrem o calendário 2026 da
+rede, a virada do fim de semana, o feriado no meio da semana e o sábado letivo
+caindo dentro de um recesso.
+
+## D24 — Justificar não apaga a falta, e o sistema diz isso na hora
+
+Pela RN06 o atestado justifica a ausência, mas a falta continua contando na
+frequência; só as hipóteses da RN07 saem do cálculo. É o engano mais comum na
+escola, e o preço dele é alto: um aluno pode ser reprovado por falta enquanto a
+secretaria acredita que os atestados resolveram.
+
+Por isso o aviso não fica num manual: ao registrar uma justificativa com motivo
+que não sai da conta, a resposta da API traz o texto dizendo isso, e a tela
+mostra antes mesmo de salvar, na hora em que o motivo é escolhido.
+
+## D25 — O professor sabe do período, nunca do motivo
+
+Motivo e documento de uma falta justificada são dado de saúde (RF21). O mesmo
+endpoint devolve objetos diferentes conforme o perfil: direção, especialista e
+secretaria recebem motivo, detalhe, observação e documento; o professor recebe o
+período, a contagem de dias letivos e, quando for o caso, o aviso de preparar
+atividades domiciliares.
+
+A alternativa — devolver tudo e esconder na tela — deixaria o dado trafegando até
+o navegador de quem não pode vê-lo, e um "ver código-fonte" bastaria. A auditoria
+registra quem consultou o motivo, separado de quem só viu o período.

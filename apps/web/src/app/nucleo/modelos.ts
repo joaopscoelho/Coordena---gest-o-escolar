@@ -398,3 +398,118 @@ export const NOME_DO_RESULTADO: Record<ResultadoBuscaAtiva, string> = {
   conselho_tutelar: 'Encaminhado ao Conselho Tutelar',
   outro: 'Outro',
 };
+
+// --------------------------------------------------------------- fase 3
+export type TipoDeDia = 'feriado' | 'recesso' | 'sem_aula' | 'ponto_facultativo' | 'sabado_letivo';
+
+export type TipoDeEvento =
+  'reuniao' | 'prazo' | 'avaliacao' | 'conselho_de_classe' | 'evento_da_escola' | 'outro';
+
+export type PublicoDoEvento = 'equipe' | 'professores' | 'direcao' | 'escola';
+
+export type MotivoLegal =
+  | 'exercicios_domiciliares'
+  | 'gestante'
+  | 'guarda_religiosa'
+  | 'servico_militar'
+  | 'atestado'
+  | 'obito_na_familia'
+  | 'outro';
+
+export interface PeriodoNoResumo {
+  id: number;
+  nome: string;
+  inicio: string;
+  fim: string;
+  dias_letivos: number;
+}
+
+export interface DiaNoResumo {
+  id: number;
+  inicio: string;
+  fim: string;
+  nome: string;
+  tipo: string;
+  conta_como_letivo: boolean;
+}
+
+export interface ResumoDoCalendario {
+  ano: number;
+  inicio: string;
+  fim: string;
+  dias_letivos: number;
+  ate_hoje: number;
+  restantes: number;
+  fecha_o_minimo: boolean;
+  faltam_para_o_minimo: number;
+  periodos: PeriodoNoResumo[];
+  dias: DiaNoResumo[];
+}
+
+export interface EventoResumo {
+  id: number;
+  titulo: string;
+  tipo: TipoDeEvento;
+  inicio: string;
+  fim: string;
+  hora: string | null;
+  descricao: string | null;
+  publico: PublicoDoEvento;
+}
+
+export interface AvisoDaJustificativa {
+  texto: string;
+  grave: boolean;
+}
+
+export interface JustificativaNaFicha {
+  id: number;
+  inicio: string;
+  fim: string;
+  dias_letivos: number;
+  sai_da_conta: boolean;
+  criado_em: string;
+  criado_por: string | null;
+  exige_atividades: boolean;
+  motivo: string | null;
+  motivo_em_palavras: string | null;
+  base_legal: string | null;
+  detalhe: string | null;
+  observacao: string | null;
+  documento_anexo_id: number | null;
+}
+
+export const NOME_DO_TIPO_DE_DIA: Record<TipoDeDia, string> = {
+  feriado: 'Feriado',
+  recesso: 'Recesso',
+  sem_aula: 'Dia sem aula',
+  ponto_facultativo: 'Ponto facultativo',
+  sabado_letivo: 'Sábado letivo',
+};
+
+export const NOME_DO_TIPO_DE_EVENTO: Record<TipoDeEvento, string> = {
+  reuniao: 'Reunião',
+  prazo: 'Prazo',
+  avaliacao: 'Avaliação',
+  conselho_de_classe: 'Conselho de classe',
+  evento_da_escola: 'Evento da escola',
+  outro: 'Outro',
+};
+
+export const NOME_DO_MOTIVO: Record<MotivoLegal, string> = {
+  exercicios_domiciliares: 'Exercícios domiciliares',
+  gestante: 'Gestante',
+  guarda_religiosa: 'Guarda religiosa',
+  servico_militar: 'Serviço militar',
+  atestado: 'Atestado médico',
+  obito_na_familia: 'Óbito na família',
+  outro: 'Outro',
+};
+
+/** RN07 — os motivos que tiram a falta da conta de frequência. */
+export const MOTIVOS_QUE_SAEM_DA_CONTA: MotivoLegal[] = [
+  'exercicios_domiciliares',
+  'gestante',
+  'guarda_religiosa',
+  'servico_militar',
+];

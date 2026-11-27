@@ -136,10 +136,11 @@ export class Inicio {
       caminho: '/frequencia',
     },
     {
-      titulo: 'Faltas justificadas e calendário',
-      descricao: 'Períodos com documento, dias letivos e eventos do ano.',
+      titulo: 'Calendário letivo',
+      descricao: 'Trimestres, feriados, sábados letivos, eventos e a contagem dos 200 dias.',
       fase: 'Fase 3',
-      pronto: false,
+      pronto: true,
+      caminho: '/calendario',
     },
     {
       titulo: 'Arquivos do Drive',

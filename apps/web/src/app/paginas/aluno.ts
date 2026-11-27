@@ -4,9 +4,30 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { Api, ErroDeApi } from '../nucleo/api';
+import { ambiente } from '../../ambiente/ambiente';
 import { dataCurta, desdeQuando, porcentagem } from '../nucleo/formato';
-import { FichaDoAluno, NOME_DO_RESULTADO, ResultadoBuscaAtiva } from '../nucleo/modelos';
+import {
+  AnexoCriado,
+  AvisoDaJustificativa,
+  FichaDoAluno,
+  JustificativaNaFicha,
+  MOTIVOS_QUE_SAEM_DA_CONTA,
+  MotivoLegal,
+  NOME_DO_MOTIVO,
+  NOME_DO_RESULTADO,
+  ResultadoBuscaAtiva,
+} from '../nucleo/modelos';
 import { Sessao } from '../nucleo/sessao';
+
+const MOTIVOS: MotivoLegal[] = [
+  'atestado',
+  'exercicios_domiciliares',
+  'gestante',
+  'guarda_religiosa',
+  'servico_militar',
+  'obito_na_familia',
+  'outro',
+];
 
 const RESULTADOS: ResultadoBuscaAtiva[] = [
   'retornou',
@@ -171,6 +192,131 @@ const RESULTADOS: ResultadoBuscaAtiva[] = [
         <p class="ajuda">Nenhuma busca ativa aberta.</p>
       }
 
+      <h2 class="titulo-da-secao">Faltas justificadas</h2>
+      @if (avisosDaJustificativa().length) {
+        @for (aviso of avisosDaJustificativa(); track $index) {
+          <p class="aviso" [class.erro]="aviso.grave" [class.atencao]="!aviso.grave">
+            {{ aviso.texto }}
+          </p>
+        }
+      }
+
+      @if (podeJustificar()) {
+        <details class="cartao">
+          <summary>Registrar falta justificada</summary>
+          <form (ngSubmit)="registrarJustificativa()">
+            <div class="duas">
+              <div class="campo">
+                <label for="just-inicio">De</label>
+                <input
+                  id="just-inicio"
+                  name="justInicio"
+                  type="date"
+                  [(ngModel)]="justInicio"
+                  (ngModelChange)="conferirPeriodo()"
+                />
+              </div>
+              <div class="campo">
+                <label for="just-fim">Até</label>
+                <input
+                  id="just-fim"
+                  name="justFim"
+                  type="date"
+                  [(ngModel)]="justFim"
+                  (ngModelChange)="conferirPeriodo()"
+                />
+              </div>
+            </div>
+
+            @if (diasDoPeriodo() !== null) {
+              <p class="ajuda">
+                O período tem <strong>{{ diasDoPeriodo() }}</strong> dias letivos, pelo calendário
+                da escola.
+              </p>
+            }
+
+            <div class="campo">
+              <label for="just-motivo">Motivo</label>
+              <select id="just-motivo" name="justMotivo" [(ngModel)]="justMotivo">
+                @for (motivo of motivos; track motivo) {
+                  <option [value]="motivo">{{ nomeDoMotivo(motivo) }}</option>
+                }
+              </select>
+              @if (saiDaConta(justMotivo())) {
+                <p class="ajuda">Esta hipótese tira a falta da conta de frequência (RN07).</p>
+              } @else {
+                <p class="ajuda">
+                  Atenção: justificar não apaga a falta. Ela continua contando na frequência.
+                </p>
+              }
+            </div>
+
+            <div class="campo">
+              <label for="just-observacao">Observação</label>
+              <textarea
+                id="just-observacao"
+                name="justObservacao"
+                rows="2"
+                [(ngModel)]="justObservacao"
+              ></textarea>
+            </div>
+
+            <label class="area-de-documento">
+              <input
+                type="file"
+                (change)="escolherDocumento($event)"
+                accept="image/*,application/pdf"
+              />
+              <span>{{ documento() ? documento()!.nome : 'Anexar atestado ou documento' }}</span>
+            </label>
+
+            <button
+              type="submit"
+              [disabled]="!justInicio() || !justFim() || salvandoJustificativa()"
+            >
+              Registrar
+            </button>
+          </form>
+        </details>
+      }
+
+      @if (justificadas().length === 0) {
+        <p class="vazio">Nenhuma falta justificada registrada.</p>
+      } @else {
+        <ul class="lista">
+          @for (item of justificadas(); track item.id) {
+            <li class="cartao" [class.sai-da-conta]="item.sai_da_conta">
+              <div class="cabecalho-da-justificativa">
+                <strong>{{ data(item.inicio) }} a {{ data(item.fim) }}</strong>
+                <span class="etiqueta">{{ item.dias_letivos }} dias letivos</span>
+              </div>
+              @if (item.motivo_em_palavras) {
+                <p class="motivo">{{ item.motivo_em_palavras }}</p>
+              }
+              @if (item.base_legal) {
+                <p class="ajuda">Sai da conta de frequência — {{ item.base_legal }}.</p>
+              } @else if (!item.sai_da_conta) {
+                <p class="ajuda">A falta continua contando na frequência.</p>
+              }
+              @if (item.exige_atividades) {
+                <p class="ajuda">É preciso preparar atividades para o aluno fazer em casa.</p>
+              }
+              @if (item.observacao) {
+                <p class="observacao">{{ item.observacao }}</p>
+              }
+              @if (item.documento_anexo_id) {
+                <a class="documento" [href]="urlDoDocumento(item)" target="_blank" rel="noopener">
+                  📎 ver documento
+                </a>
+              }
+              <p class="ajuda">
+                registrado por {{ item.criado_por ?? 'alguém' }} · {{ quando(item.criado_em) }}
+              </p>
+            </li>
+          }
+        </ul>
+      }
+
       <h2 class="titulo-da-secao">Histórico</h2>
       <form class="cartao" (ngSubmit)="registrar()">
         <div class="campo">
@@ -327,6 +473,58 @@ const RESULTADOS: ResultadoBuscaAtiva[] = [
       color: var(--alerta);
     }
 
+    .duas {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem;
+    }
+
+    .area-de-documento {
+      display: grid;
+      place-items: center;
+      padding: 0.9rem;
+      margin-bottom: 1rem;
+      border: 2px dashed var(--borda);
+      border-radius: var(--raio);
+      cursor: pointer;
+      color: var(--texto-suave);
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+
+    .area-de-documento input {
+      display: none;
+    }
+
+    .cabecalho-da-justificativa {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.3rem;
+    }
+
+    li.cartao.sai-da-conta {
+      border-left: 4px solid var(--sucesso);
+    }
+
+    .motivo {
+      margin: 0 0 0.2rem;
+      font-weight: 600;
+    }
+
+    .observacao {
+      margin: 0.3rem 0;
+      white-space: pre-wrap;
+      font-size: 0.9rem;
+    }
+
+    .documento {
+      display: inline-block;
+      margin: 0.3rem 0;
+      font-size: 0.88rem;
+    }
+
     .historico .texto {
       margin: 0 0 0.2rem;
       white-space: pre-wrap;
@@ -340,6 +538,7 @@ export class AlunoPagina {
   private readonly sessao = inject(Sessao);
 
   protected readonly resultados = RESULTADOS;
+  protected readonly motivos = MOTIVOS;
   protected readonly ficha = signal<FichaDoAluno | null>(null);
   protected readonly erro = signal<string | null>(null);
 
@@ -350,8 +549,19 @@ export class AlunoPagina {
   protected readonly observacao = signal('');
   protected readonly resultado = signal<ResultadoBuscaAtiva>('retornou');
 
+  protected readonly justificadas = signal<JustificativaNaFicha[]>([]);
+  protected readonly justInicio = signal('');
+  protected readonly justFim = signal('');
+  protected readonly justMotivo = signal<MotivoLegal>('atestado');
+  protected readonly justObservacao = signal('');
+  protected readonly documento = signal<AnexoCriado | null>(null);
+  protected readonly diasDoPeriodo = signal<number | null>(null);
+  protected readonly avisosDaJustificativa = signal<AvisoDaJustificativa[]>([]);
+  protected readonly salvandoJustificativa = signal(false);
+
   protected readonly alunoId = computed(() => Number(this.id()));
   protected readonly podeAcompanhar = computed(() => this.sessao.pode('busca_ativa.abrir'));
+  protected readonly podeJustificar = computed(() => this.sessao.pode('justificadas.registrar'));
   protected readonly presenca = computed(() =>
     porcentagem(this.ficha()?.retrato?.percentual_presenca ?? null),
   );
@@ -368,8 +578,93 @@ export class AlunoPagina {
   private async carregar(id: number): Promise<void> {
     try {
       this.ficha.set(await firstValueFrom(this.api.get<FichaDoAluno>(`/alunos/${id}/frequencia`)));
+      this.justificadas.set(
+        await firstValueFrom(
+          this.api.get<JustificativaNaFicha[]>(`/alunos/${id}/faltas-justificadas`),
+        ),
+      );
     } catch (erro) {
       this.erro.set(erro instanceof ErroDeApi ? erro.message : 'Não consegui abrir a ficha.');
+    }
+  }
+
+  protected nomeDoMotivo(motivo: MotivoLegal): string {
+    return NOME_DO_MOTIVO[motivo];
+  }
+
+  protected saiDaConta(motivo: MotivoLegal): boolean {
+    return MOTIVOS_QUE_SAEM_DA_CONTA.includes(motivo);
+  }
+
+  protected urlDoDocumento(item: JustificativaNaFicha): string {
+    return `${ambiente.urlDaApi}/anexos/${item.documento_anexo_id}`;
+  }
+
+  /** RF19 e RF22 - conta os dias letivos e avisa antes de gravar. */
+  protected async conferirPeriodo(): Promise<void> {
+    if (!this.justInicio() || !this.justFim()) {
+      return;
+    }
+    try {
+      const resposta = await firstValueFrom(
+        this.api.post<{ dias_letivos: number; avisos: AvisoDaJustificativa[] }>(
+          '/faltas-justificadas/conferir',
+          { aluno_id: this.alunoId(), inicio: this.justInicio(), fim: this.justFim() },
+        ),
+      );
+      this.diasDoPeriodo.set(resposta.dias_letivos);
+      this.avisosDaJustificativa.set(resposta.avisos);
+    } catch (erro) {
+      this.diasDoPeriodo.set(null);
+      this.avisosDaJustificativa.set(
+        erro instanceof ErroDeApi ? [{ texto: erro.message, grave: true }] : [],
+      );
+    }
+  }
+
+  protected async escolherDocumento(evento: Event): Promise<void> {
+    const entrada = evento.target as HTMLInputElement;
+    const arquivo = entrada.files?.[0];
+    entrada.value = '';
+    if (!arquivo) {
+      return;
+    }
+    try {
+      this.documento.set(
+        await firstValueFrom(this.api.enviarArquivo<AnexoCriado>('/anexos', arquivo)),
+      );
+    } catch (erro) {
+      this.erro.set(erro instanceof ErroDeApi ? erro.message : 'Não consegui enviar o documento.');
+    }
+  }
+
+  protected async registrarJustificativa(): Promise<void> {
+    this.salvandoJustificativa.set(true);
+    this.erro.set(null);
+    try {
+      const resposta = await firstValueFrom(
+        this.api.post<{
+          justificativa: JustificativaNaFicha;
+          avisos: AvisoDaJustificativa[];
+        }>(`/alunos/${this.alunoId()}/faltas-justificadas`, {
+          inicio: this.justInicio(),
+          fim: this.justFim(),
+          motivo: this.justMotivo(),
+          observacao: this.justObservacao().trim() || null,
+          documento_anexo_id: this.documento()?.id ?? null,
+        }),
+      );
+      this.avisosDaJustificativa.set(resposta.avisos);
+      this.justInicio.set('');
+      this.justFim.set('');
+      this.justObservacao.set('');
+      this.documento.set(null);
+      this.diasDoPeriodo.set(null);
+      await this.carregar(this.alunoId());
+    } catch (erro) {
+      this.erro.set(erro instanceof ErroDeApi ? erro.message : 'Não consegui registrar.');
+    } finally {
+      this.salvandoJustificativa.set(false);
     }
   }
 

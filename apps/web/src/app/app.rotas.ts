@@ -73,6 +73,11 @@ export const rotas: Routes = [
         loadComponent: () => import('./paginas/aluno').then((m) => m.AlunoPagina),
       },
       {
+        path: 'calendario',
+        title: 'Calendário letivo',
+        loadComponent: () => import('./paginas/calendario').then((m) => m.CalendarioPagina),
+      },
+      {
         path: 'turmas',
         title: 'Turmas',
         loadComponent: () => import('./paginas/turmas').then((m) => m.Turmas),

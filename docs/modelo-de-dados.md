@@ -54,21 +54,20 @@ turmas.
 O arquivo da planilha não é guardado em lugar nenhum (RF34). O que fica é o
 retrato dos números e a assinatura do cabeçalho.
 
+### Fase 3 — migração `0004_calendario`
+
+| Tabela | Para que serve |
+|---|---|
+| `calendario` | o ano letivo da escola: início e fim |
+| `periodo` | trimestres (ou bimestres), com a contagem de dias de cada um |
+| `dia_do_calendario` | feriados, recessos, dias sem aula e sábados letivos (ver D22) |
+| `evento` | reunião, prazo, avaliação, conselho de classe, com público e aviso |
+| `falta_justificada` | período, motivo, documento e os dias letivos que ele cobre |
+
+`falta_justificada.motivo` e o documento são dado de saúde: só direção,
+especialista e secretaria enxergam (RF21, D25).
+
 ## O que entra nas próximas fases
-
-### Fase 3 — justificadas e calendário
-
-```
-falta_justificada(id, aluno_id, inicio, fim, dias_letivos, motivo, documento_anexo_id NULL,
-                  observacao, criado_por, criado_em)
-calendario(id, escola_id, ano, inicio, fim)
-periodo(id, calendario_id, nome, inicio, fim)
-dia_nao_letivo(id, calendario_id, inicio, fim, nome, tipo)
-evento(id, calendario_id, inicio, fim, titulo, tipo, hora, publico, criado_por)
-```
-
-`falta_justificada.motivo` e o documento são dado de saúde: acesso restrito a direção,
-especialista e secretaria (RF21), e toda leitura passa pela auditoria.
 
 ### Fase 4 — arquivos
 
