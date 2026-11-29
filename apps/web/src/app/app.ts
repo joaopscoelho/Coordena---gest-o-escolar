@@ -9,9 +9,9 @@ import { ambiente } from '../ambiente/ambiente';
   imports: [RouterOutlet],
   template: `<router-outlet />`,
   styles: `
+    /* A moldura do app vem do body: o componente raiz não entra no layout. */
     :host {
-      display: block;
-      min-height: 100dvh;
+      display: contents;
     }
   `,
 })

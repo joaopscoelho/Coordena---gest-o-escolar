@@ -1,233 +1,146 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
+import { filter } from 'rxjs/operators';
 import { firstValueFrom } from 'rxjs';
 
 import { Api } from '../nucleo/api';
 import { Avisos } from '../nucleo/avisos';
-import { iniciais } from '../nucleo/formato';
+import { corDoAvatar, iniciais } from '../nucleo/formato';
 import { Conversa } from '../nucleo/modelos';
+import { NOME_DO_PERFIL } from '../nucleo/modelos';
 import { Sessao } from '../nucleo/sessao';
 import { TempoReal } from '../nucleo/tempo-real';
+import { Icone } from '../ui/icone';
 
-interface ItemDaBarra {
+interface ItemDoTrilho {
   caminho: string;
   rotulo: string;
   icone: string;
-  capacidade?: string;
   selo?: 'conversas' | 'avisos';
 }
 
-const ITENS: ItemDaBarra[] = [
-  { caminho: '/conversas', rotulo: 'Conversas', icone: '◉', selo: 'conversas' },
-  { caminho: '/frequencia', rotulo: 'Frequência', icone: '▤' },
-  { caminho: '/comunicados', rotulo: 'Comunicados', icone: '◆' },
-  { caminho: '/avisos', rotulo: 'Avisos', icone: '◉', selo: 'avisos' },
-  { caminho: '/calendario', rotulo: 'Calendário', icone: '◷' },
+const ITENS: ItemDoTrilho[] = [
+  { caminho: '/conversas', rotulo: 'Conversas', icone: 'chat', selo: 'conversas' },
+  { caminho: '/frequencia', rotulo: 'Frequência', icone: 'chart' },
+  { caminho: '/calendario', rotulo: 'Calendário', icone: 'cal' },
+  { caminho: '/arquivos', rotulo: 'Arquivos', icone: 'folder' },
+  { caminho: '/avisos', rotulo: 'Avisos', icone: 'bell', selo: 'avisos' },
 ];
 
 @Component({
   selector: 'co-casca',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icone],
   template: `
-    <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+    <a class="sr pular" href="#conteudo">Pular para o conteúdo</a>
 
-    <header>
-      <a class="identidade" routerLink="/">
-        <span class="marca" aria-hidden="true">≡</span>
-        <span>
-          <span class="nome-do-app">Coordena</span>
-          <span class="nome-da-escola">{{ sessao.usuario()?.escola.nome }}</span>
-        </span>
+    <header class="pbar">
+      <a class="brand" routerLink="/conversas">
+        <svg aria-hidden="true"><use href="#logo" /></svg>
+        <span class="brand-name">Coordena</span>
       </a>
-      <a routerLink="/conta" class="avatar" [attr.aria-label]="'Minha conta'">
-        {{ sigla() }}
-      </a>
+      <span class="pbar-note">{{ sessao.usuario()?.escola.nome }}</span>
+
+      <div class="pbar-actions">
+        <button
+          class="who"
+          type="button"
+          aria-haspopup="menu"
+          [attr.aria-expanded]="menuAberto()"
+          (click)="alternarMenu($event)"
+        >
+          <span class="avatar xs" [attr.data-c]="cor()" aria-hidden="true">{{ sigla() }}</span>
+          <span
+            >{{ sessao.primeiroNome() }} <small>· {{ papel() }}</small></span
+          >
+          <co-i nome="down" tam="sm" />
+        </button>
+      </div>
     </header>
 
-    <main id="conteudo" tabindex="-1">
-      <router-outlet />
-    </main>
-
-    <nav aria-label="Seções do aplicativo">
-      @for (item of itensVisiveis(); track item.caminho) {
-        <a
-          [routerLink]="item.caminho"
-          routerLinkActive="ativo"
-          [routerLinkActiveOptions]="{ exact: item.caminho === '/' }"
-        >
-          <span class="icone" aria-hidden="true">
-            {{ item.icone }}
-            @if (contagem(item) > 0) {
-              <span class="selo">{{ contagem(item) > 99 ? '99+' : contagem(item) }}</span>
-            }
-          </span>
-          <span class="rotulo">{{ item.rotulo }}</span>
+    @if (menuAberto()) {
+      <div class="menu" role="menu" [style.top.px]="menuY()" [style.right.px]="16">
+        <div class="lbl2" style="padding: 6px 10px 8px">
+          <b>{{ sessao.usuario()?.nome }}</b>
+          <small>{{ sessao.usuario()?.email }}</small>
+        </div>
+        <div class="sep"></div>
+        <a role="menuitem" routerLink="/conta" (click)="fecharMenu()">
+          <co-i nome="user" />Minha conta
         </a>
-      }
-    </nav>
+        <a role="menuitem" routerLink="/turmas" (click)="fecharMenu()">
+          <co-i nome="book" />Turmas e professores
+        </a>
+        @if (sessao.pode('usuarios.aprovar')) {
+          <a role="menuitem" routerLink="/equipe" (click)="fecharMenu()">
+            <co-i nome="users" />Equipe da escola
+          </a>
+        }
+        <div class="sep"></div>
+        <button type="button" role="menuitem" (click)="trocarDePerfil()">
+          <co-i nome="logout" />Trocar de perfil
+        </button>
+      </div>
+    }
+
+    <main class="root" id="conteudo" tabindex="-1">
+      <div class="app" [attr.data-view]="vista()" [class.chat-open]="conversaAberta()">
+        <nav class="rail" aria-label="Seções do app">
+          <div class="rail-logo">
+            <svg aria-hidden="true"><use href="#logo" /></svg>
+          </div>
+          @for (item of ITENS; track item.caminho) {
+            <a
+              class="rail-btn"
+              [routerLink]="item.caminho"
+              routerLinkActive="ativo"
+              [attr.aria-label]="item.rotulo"
+            >
+              <co-i [nome]="item.icone" tam="lg" />
+              <span>{{ item.rotulo }}</span>
+              @if (contagem(item) > 0) {
+                <b class="badge">{{ contagem(item) > 99 ? '99+' : contagem(item) }}</b>
+              }
+            </a>
+          }
+          <button
+            class="rail-me"
+            type="button"
+            aria-label="Minha conta"
+            (click)="alternarMenu($event)"
+          >
+            <span class="avatar sm" [attr.data-c]="cor()" aria-hidden="true">{{ sigla() }}</span>
+          </button>
+        </nav>
+
+        <router-outlet />
+      </div>
+    </main>
   `,
   styles: `
     :host {
-      display: flex;
-      flex-direction: column;
-      min-height: 100dvh;
+      display: contents;
     }
 
-    .pular {
-      position: absolute;
-      left: -999px;
-      top: 0;
-      background: var(--fundo-cartao);
-      padding: 0.6rem 1rem;
-      z-index: 10;
-    }
     .pular:focus {
-      left: 0.5rem;
-      top: 0.5rem;
+      position: static !important;
+      width: auto;
+      height: auto;
+      clip: auto;
+      padding: 0.5rem 0.75rem;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
     }
 
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 5;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      padding: 0.75rem 1rem;
-      padding-top: max(0.75rem, env(safe-area-inset-top));
-      background: var(--verde);
-      color: #fff;
-    }
-
-    .identidade {
-      display: flex;
-      align-items: center;
-      gap: 0.7rem;
-      min-width: 0;
-      color: inherit;
-      text-decoration: none;
-    }
-
-    .identidade > span {
-      display: grid;
-      min-width: 0;
-    }
-
-    .marca {
-      display: grid;
-      place-items: center;
-      width: 36px;
-      height: 36px;
-      border-radius: 11px;
-      background: rgba(255, 255, 255, 0.16);
-      font-size: 1.1rem;
-    }
-
-    .nome-do-app {
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-
-    .nome-da-escola {
-      font-size: 0.78rem;
-      opacity: 0.85;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 55vw;
-    }
-
-    .avatar {
-      display: grid;
-      place-items: center;
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.2);
-      color: #fff;
-      font-size: 0.85rem;
-      font-weight: 700;
-      text-decoration: none;
-      flex: none;
-    }
-
-    main {
-      flex: 1;
-      padding: 1rem 1rem calc(var(--altura-barra) + 1.5rem);
-      max-width: 820px;
-      width: 100%;
-      margin-inline: auto;
-    }
-
-    nav {
-      position: fixed;
-      inset-inline: 0;
-      bottom: 0;
-      display: flex;
-      background: var(--fundo-cartao);
-      border-top: 1px solid var(--borda);
-      padding-bottom: env(safe-area-inset-bottom);
-      z-index: 5;
-    }
-
-    nav a {
-      flex: 1;
-      display: grid;
-      gap: 0.1rem;
-      place-items: center;
-      min-height: var(--altura-barra);
-      padding: 0.4rem 0.2rem;
-      color: var(--texto-suave);
-      text-decoration: none;
-      font-size: 0.72rem;
-      font-weight: 600;
-    }
-
-    nav a.ativo {
-      color: var(--primaria);
-    }
-
-    nav .icone {
-      position: relative;
-      font-size: 1.25rem;
-      line-height: 1;
-    }
-
-    nav .selo {
-      position: absolute;
-      top: -6px;
-      left: 60%;
-      min-width: 17px;
-      padding: 0 4px;
-      border-radius: 999px;
-      background: var(--alerta);
-      color: #fff;
-      font-size: 0.62rem;
-      font-weight: 700;
-      line-height: 17px;
-      text-align: center;
-    }
-
-    @media (prefers-color-scheme: dark) {
-      nav .selo {
-        color: #2a0e07;
-      }
-    }
-
-    @media (min-width: 720px) {
-      main {
-        padding-bottom: 2rem;
-      }
-      nav {
-        position: sticky;
-        top: 0;
-        border-top: 0;
-        border-bottom: 1px solid var(--borda);
-        max-width: 820px;
-        margin-inline: auto;
-        border-radius: 0 0 var(--raio) var(--raio);
-      }
+    .menu {
+      top: 56px;
+      right: 16px;
     }
   `,
 })
@@ -236,16 +149,35 @@ export class Casca {
   private readonly api = inject(Api);
   private readonly avisos = inject(Avisos);
   private readonly tempoReal = inject(TempoReal);
+  private readonly router = inject(Router);
 
+  protected readonly ITENS = ITENS;
   private readonly conversasNaoLidas = signal(0);
+  protected readonly menuAberto = signal(false);
+  protected readonly menuY = signal(56);
+
+  private readonly url = signal(this.router.url);
 
   constructor() {
+    this.router.events
+      .pipe(filter((evento): evento is NavigationEnd => evento instanceof NavigationEnd))
+      .subscribe((evento) => {
+        this.url.set(evento.urlAfterRedirects);
+        this.menuAberto.set(false);
+      });
+
     // O canal de tempo real fica aberto enquanto o app estiver na tela (RF07).
     this.tempoReal.ligar();
     this.tempoReal.ao('mensagem.nova', () => void this.atualizarSelos());
     this.tempoReal.ao('aviso.novo', () => void this.atualizarSelos());
     void this.atualizarSelos();
   }
+
+  /** O grid do app tem três colunas nas conversas e duas nas outras telas. */
+  protected readonly vista = computed(() => (this.url().startsWith('/conversas') ? 'chat' : 'page'));
+
+  /** No celular, com uma conversa aberta a lista sai da tela. */
+  protected readonly conversaAberta = computed(() => /^\/conversas\/[^/]+/.test(this.url()));
 
   private async atualizarSelos(): Promise<void> {
     await this.avisos.contar();
@@ -259,7 +191,7 @@ export class Casca {
     }
   }
 
-  protected contagem(item: ItemDaBarra): number {
+  protected contagem(item: ItemDoTrilho): number {
     if (item.selo === 'conversas') {
       return this.conversasNaoLidas();
     }
@@ -274,7 +206,29 @@ export class Casca {
     return usuario ? iniciais(usuario.nome) : '?';
   });
 
-  protected readonly itensVisiveis = computed(() =>
-    ITENS.filter((item) => !item.capacidade || this.sessao.pode(item.capacidade)),
-  );
+  protected readonly cor = computed(() => {
+    const usuario = this.sessao.usuario();
+    return usuario ? corDoAvatar(usuario.nome) : 1;
+  });
+
+  protected readonly papel = computed(() => {
+    const usuario = this.sessao.usuario();
+    return usuario ? NOME_DO_PERFIL[usuario.perfil] : '';
+  });
+
+  protected alternarMenu(evento: MouseEvent): void {
+    const alvo = evento.currentTarget as HTMLElement;
+    const caixa = alvo.getBoundingClientRect();
+    this.menuY.set(Math.min(caixa.bottom + 6, window.innerHeight - 20));
+    this.menuAberto.update((aberto) => !aberto);
+  }
+
+  protected fecharMenu(): void {
+    this.menuAberto.set(false);
+  }
+
+  protected async trocarDePerfil(): Promise<void> {
+    this.fecharMenu();
+    await this.sessao.sair();
+  }
 }

@@ -22,6 +22,13 @@
               }
             ],
             "styles": [
+              "@fontsource/atkinson-hyperlegible-next/400.css",
+              "@fontsource/atkinson-hyperlegible-next/500.css",
+              "@fontsource/atkinson-hyperlegible-next/600.css",
+              "@fontsource/atkinson-hyperlegible-next/700.css",
+              "@fontsource/gabarito/600.css",
+              "@fontsource/gabarito/700.css",
+              "@fontsource/gabarito/800.css",
               "src/styles.scss"
             ],
             "outputPath": "dist/coordena",

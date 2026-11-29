@@ -1,13 +1,14 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { Api, ErroDeApi } from '../nucleo/api';
-import { desdeQuando, iniciais } from '../nucleo/formato';
+import { corDoAvatar, iniciais, quandoCurto } from '../nucleo/formato';
 import { Conversa, TipoConversa, UsuarioResumo } from '../nucleo/modelos';
 import { Sessao } from '../nucleo/sessao';
 import { TempoReal } from '../nucleo/tempo-real';
+import { Icone } from '../ui/icone';
 
 type Filtro = 'todas' | 'nao_lidas' | 'turma' | 'individual';
 
@@ -18,257 +19,206 @@ const FILTROS: { valor: Filtro; rotulo: string }[] = [
   { valor: 'individual', rotulo: 'Pessoas' },
 ];
 
+/** Ícone e cor do avatar de cada tipo de conversa, como no desenho aprovado. */
+const AVATAR_DO_TIPO: Record<Exclude<TipoConversa, 'individual'>, { icone: string; cor: number }> = {
+  canal: { icone: 'mega', cor: 1 },
+  grupo: { icone: 'users', cor: 3 },
+  turma: { icone: 'book', cor: 5 },
+};
+
 @Component({
   selector: 'co-conversas',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, RouterLinkActive, RouterOutlet, Icone],
   template: `
-    <header class="topo">
-      <h1>Conversas</h1>
-      @if (podeCriarGrupo()) {
-        <button type="button" class="discreto" (click)="abrirNovoGrupo()">+ Grupo</button>
-      }
-    </header>
-
-    <input
-      type="search"
-      name="busca"
-      placeholder="Buscar conversa"
-      [(ngModel)]="busca"
-      (ngModelChange)="recarregarComAtraso()"
-      aria-label="Buscar conversa"
-    />
-
-    <div class="filtros" role="tablist">
-      @for (filtro of filtros; track filtro.valor) {
-        <button
-          type="button"
-          role="tab"
-          [attr.aria-selected]="this.filtro() === filtro.valor"
-          [class.ativo]="this.filtro() === filtro.valor"
-          (click)="trocarFiltro(filtro.valor)"
-        >
-          {{ filtro.rotulo }}
-        </button>
-      }
-    </div>
-
-    @if (erro()) {
-      <p class="aviso erro" role="alert">{{ erro() }}</p>
-    }
-
-    @if (novoGrupo()) {
-      <form class="cartao" (ngSubmit)="criarGrupo()">
-        <h2>Novo grupo</h2>
-        <div class="campo">
-          <label for="nome-do-grupo">Nome</label>
-          <input id="nome-do-grupo" name="nome" [(ngModel)]="nomeDoGrupo" />
+    <section class="list" aria-label="Lista de conversas">
+      <div class="list-head">
+        <div class="row-between">
+          <h1 class="view-title">Conversas</h1>
+          <button
+            class="icon-btn"
+            type="button"
+            aria-label="Nova conversa"
+            title="Nova conversa"
+            (click)="abrirNova()"
+          >
+            <co-i nome="plus" />
+          </button>
         </div>
-        <fieldset>
-          <legend>Quem participa</legend>
-          @for (pessoa of equipe(); track pessoa.id) {
-            <label class="pessoa">
-              <input
-                type="checkbox"
-                [checked]="escolhidos().includes(pessoa.id)"
-                (change)="alternar(pessoa.id)"
-              />
-              <span>{{ pessoa.nome }}</span>
-            </label>
+
+        <label class="search">
+          <span class="sr">Buscar conversa ou pessoa</span>
+          <co-i nome="search" tam="sm" />
+          <input
+            type="search"
+            name="busca"
+            placeholder="Buscar conversa ou pessoa"
+            [(ngModel)]="busca"
+            (ngModelChange)="recarregarComAtraso()"
+          />
+        </label>
+
+        <div class="chips" role="group" aria-label="Filtrar conversas">
+          @for (f of filtros; track f.valor) {
+            <button
+              class="chip"
+              type="button"
+              [attr.aria-pressed]="filtro() === f.valor"
+              (click)="trocarFiltro(f.valor)"
+            >
+              {{ f.rotulo }}
+            </button>
           }
-        </fieldset>
-        <div class="acoes">
-          <button type="submit" [disabled]="!nomeDoGrupo().trim() || salvando()">Criar</button>
-          <button type="button" class="secundario" (click)="novoGrupo.set(false)">Cancelar</button>
         </div>
-      </form>
-    }
+      </div>
 
-    @if (carregando()) {
-      <p class="vazio">Carregando…</p>
-    } @else if (conversas().length === 0) {
-      <p class="vazio">
-        @if (busca() || filtro() !== 'todas') {
-          Nada encontrado com esse filtro.
+      <div class="conv-list">
+        @if (erro()) {
+          <p class="empty-list" role="alert">{{ erro() }}</p>
+        } @else if (carregando()) {
+          <p class="empty-list">Carregando…</p>
+        } @else if (conversas().length === 0) {
+          <p class="empty-list">
+            @if (busca() || filtro() !== 'todas') {
+              Nenhuma conversa encontrada com esse filtro.
+            } @else {
+              Nenhuma conversa ainda.
+            }
+          </p>
         } @else {
-          Nenhuma conversa ainda.
-        }
-      </p>
-    } @else {
-      <ul class="lista">
-        @for (conversa of conversas(); track conversa.id) {
-          <li>
-            <a class="conversa" [routerLink]="['/conversas', conversa.id]">
-              <span class="avatar" [class.canal]="conversa.tipo === 'canal'" aria-hidden="true">
-                {{ sigla(conversa) }}
-              </span>
-              <span class="meio">
-                <span class="linha-de-cima">
-                  <strong>{{ conversa.titulo }}</strong>
-                  @if (conversa.fixada) {
-                    <span class="marca" title="Fixada" aria-label="Fixada">⌃</span>
-                  }
-                  @if (conversa.silenciada) {
-                    <span class="marca" title="Silenciada" aria-label="Silenciada">◌</span>
+          @if (fixadas().length) {
+            <div class="conv-sec">Fixada</div>
+            @for (conversa of fixadas(); track conversa.id) {
+              <a
+                class="conv"
+                [class.unread]="conversa.nao_lidas > 0"
+                [routerLink]="['/conversas', conversa.id]"
+                routerLinkActive="ativo"
+              >
+                <span class="avatar" [class.grp]="conversa.tipo !== 'individual'" [attr.data-c]="cor(conversa)" aria-hidden="true">
+                  @if (conversa.tipo === 'individual') {
+                    {{ iniciais(conversa.titulo) }}
+                  } @else {
+                    <co-i [nome]="icone(conversa)" />
                   }
                 </span>
-                <span class="resumo">{{ conversa.resumo_da_ultima ?? 'Sem mensagens' }}</span>
-              </span>
-              <span class="direita">
-                <span class="quando">{{ quando(conversa.ultima_mensagem_em) }}</span>
-                @if (conversa.nao_lidas > 0) {
-                  <span class="selo">{{ conversa.nao_lidas }}</span>
-                }
-              </span>
-            </a>
-          </li>
+                <span class="conv-name"><span>{{ conversa.titulo }}</span></span>
+                <span class="conv-time">{{ quando(conversa.ultima_mensagem_em) }}</span>
+                <span class="conv-prev"><span>{{ resumo(conversa) }}</span></span>
+                <span class="conv-side">
+                  <span class="pin" title="Fixada"><co-i nome="pin" tam="sm" /></span>
+                  @if (conversa.nao_lidas > 0) {
+                    <b class="badge" [attr.aria-label]="conversa.nao_lidas + ' não lidas'">{{
+                      conversa.nao_lidas
+                    }}</b>
+                  }
+                </span>
+              </a>
+            }
+          }
+          @if (recentes().length) {
+            <div class="conv-sec">Recentes</div>
+            @for (conversa of recentes(); track conversa.id) {
+              <a
+                class="conv"
+                [class.unread]="conversa.nao_lidas > 0"
+                [routerLink]="['/conversas', conversa.id]"
+                routerLinkActive="ativo"
+              >
+                <span class="avatar" [class.grp]="conversa.tipo !== 'individual'" [attr.data-c]="cor(conversa)" aria-hidden="true">
+                  @if (conversa.tipo === 'individual') {
+                    {{ iniciais(conversa.titulo) }}
+                  } @else {
+                    <co-i [nome]="icone(conversa)" />
+                  }
+                </span>
+                <span class="conv-name"><span>{{ conversa.titulo }}</span></span>
+                <span class="conv-time">{{ quando(conversa.ultima_mensagem_em) }}</span>
+                <span class="conv-prev"><span>{{ resumo(conversa) }}</span></span>
+                <span class="conv-side">
+                  @if (conversa.silenciada) {
+                    <span class="pin" title="Silenciada"><co-i nome="moon" tam="sm" /></span>
+                  }
+                  @if (conversa.nao_lidas > 0) {
+                    <b class="badge" [attr.aria-label]="conversa.nao_lidas + ' não lidas'">{{
+                      conversa.nao_lidas
+                    }}</b>
+                  }
+                </span>
+              </a>
+            }
+          }
         }
-      </ul>
+      </div>
+    </section>
+
+    <router-outlet />
+
+    @if (nova()) {
+      <dialog class="dlg" open>
+        <div class="dlg-in">
+          <div class="dlg-h">
+            <div>
+              <h2>Nova conversa</h2>
+              <p>Mensagem individual com alguém da equipe.</p>
+            </div>
+            <button class="icon-btn" type="button" aria-label="Fechar" (click)="fecharNova()">
+              <co-i nome="x" />
+            </button>
+          </div>
+
+          <div class="dlg-b">
+            @if (podeCriarGrupo()) {
+              <div class="field">
+                <label for="nome-do-grupo">Nome do grupo (deixe vazio para conversa individual)</label>
+                <input id="nome-do-grupo" type="text" name="nomeDoGrupo" [(ngModel)]="nomeDoGrupo" />
+              </div>
+            }
+            <div class="field">
+              <span class="lab">{{ podeCriarGrupo() ? 'Quem participa' : 'Com quem' }}</span>
+              <div class="pick">
+                @for (pessoa of equipe(); track pessoa.id) {
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="escolhidos().includes(pessoa.id)"
+                    (click)="alternar(pessoa.id)"
+                  >
+                    <span class="avatar sm" [attr.data-c]="corDoNome(pessoa.nome)" aria-hidden="true">{{
+                      iniciais(pessoa.nome)
+                    }}</span>
+                    <span class="lbl2">
+                      <b>{{ pessoa.nome }}</b>
+                      <small class="muted">{{ pessoa.email }}</small>
+                    </span>
+                    @if (escolhidos().includes(pessoa.id)) {
+                      <co-i nome="check" tam="sm" />
+                    }
+                  </button>
+                }
+              </div>
+            </div>
+            @if (erroDaNova()) {
+              <p class="warnbox" role="alert"><co-i nome="alert" tam="sm" />{{ erroDaNova() }}</p>
+            }
+          </div>
+
+          <div class="dlg-f">
+            <button class="btn" type="button" (click)="fecharNova()">Cancelar</button>
+            <button
+              class="btn primary"
+              type="button"
+              [disabled]="escolhidos().length === 0 || salvando()"
+              (click)="criar()"
+            >
+              <co-i nome="chat" tam="sm" />Abrir conversa
+            </button>
+          </div>
+        </div>
+      </dialog>
     }
   `,
   styles: `
-    .topo {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 1rem;
-    }
-
-    input[type='search'] {
-      margin-bottom: 0.6rem;
-    }
-
-    .filtros {
-      display: flex;
-      gap: 0.4rem;
-      overflow-x: auto;
-      padding-bottom: 0.75rem;
-    }
-
-    .filtros button {
-      min-height: 36px;
-      padding: 0.3rem 0.9rem;
-      font-size: 0.85rem;
-      background: var(--fundo-suave);
-      color: var(--texto-suave);
-      border-color: transparent;
-      flex: none;
-    }
-
-    .filtros button.ativo {
-      background: var(--primaria);
-      color: var(--primaria-contraste);
-    }
-
-    .conversa {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      padding: 0.7rem 0.9rem;
-      background: var(--fundo-cartao);
-      border: 1px solid var(--borda);
-      border-radius: var(--raio);
-      text-decoration: none;
-      color: var(--texto);
-    }
-
-    .avatar {
-      display: grid;
-      place-items: center;
-      width: 44px;
-      height: 44px;
-      flex: none;
-      border-radius: 50%;
-      background: var(--fundo-suave);
-      color: var(--texto-suave);
-      font-weight: 700;
-      font-size: 0.85rem;
-    }
-
-    .avatar.canal {
-      background: var(--primaria);
-      color: var(--primaria-contraste);
-    }
-
-    .meio {
-      flex: 1;
-      min-width: 0;
-      display: grid;
-      gap: 0.15rem;
-    }
-
-    .linha-de-cima {
-      display: flex;
-      align-items: center;
-      gap: 0.35rem;
-    }
-
-    .linha-de-cima strong {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .marca {
-      color: var(--texto-suave);
-      font-size: 0.8rem;
-    }
-
-    .resumo {
-      font-size: 0.85rem;
-      color: var(--texto-suave);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .direita {
-      display: grid;
-      gap: 0.25rem;
-      justify-items: end;
-      flex: none;
-    }
-
-    .quando {
-      font-size: 0.72rem;
-      color: var(--texto-suave);
-    }
-
-    .selo {
-      min-width: 22px;
-      padding: 0.05rem 0.4rem;
-      border-radius: 999px;
-      background: var(--primaria);
-      color: var(--primaria-contraste);
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-align: center;
-    }
-
-    fieldset {
-      border: 1px solid var(--borda);
-      border-radius: var(--raio);
-      margin: 0 0 1rem;
-    }
-
-    label.pessoa {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      font-weight: 500;
-      color: var(--texto);
-      margin-bottom: 0.3rem;
-    }
-
-    label.pessoa input {
-      width: auto;
-      min-height: auto;
-      accent-color: var(--primaria);
-    }
-
-    .acoes {
-      display: flex;
-      gap: 0.6rem;
-      flex-wrap: wrap;
+    :host {
+      display: contents;
     }
   `,
 })
@@ -285,13 +235,16 @@ export class Conversas {
   protected readonly busca = signal('');
   protected readonly filtro = signal<Filtro>('todas');
 
-  protected readonly novoGrupo = signal(false);
+  protected readonly nova = signal(false);
   protected readonly nomeDoGrupo = signal('');
   protected readonly escolhidos = signal<number[]>([]);
   protected readonly equipe = signal<UsuarioResumo[]>([]);
   protected readonly salvando = signal(false);
+  protected readonly erroDaNova = signal<string | null>(null);
 
   protected readonly podeCriarGrupo = computed(() => this.sessao.pode('conversas.criar_grupo'));
+  protected readonly fixadas = computed(() => this.conversas().filter((c) => c.fixada));
+  protected readonly recentes = computed(() => this.conversas().filter((c) => !c.fixada));
 
   private atraso?: ReturnType<typeof setTimeout>;
 
@@ -302,12 +255,33 @@ export class Conversas {
     void this.carregar();
   }
 
-  protected sigla(conversa: Conversa): string {
-    return conversa.tipo === 'canal' ? '≡' : iniciais(conversa.titulo);
+  protected iniciais(nome: string): string {
+    return iniciais(nome);
+  }
+
+  protected corDoNome(nome: string): number {
+    return corDoAvatar(nome);
+  }
+
+  protected icone(conversa: Conversa): string {
+    return conversa.tipo === 'individual' ? 'user' : AVATAR_DO_TIPO[conversa.tipo].icone;
+  }
+
+  protected cor(conversa: Conversa): number {
+    return conversa.tipo === 'individual'
+      ? corDoAvatar(conversa.titulo)
+      : AVATAR_DO_TIPO[conversa.tipo].cor;
+  }
+
+  protected resumo(conversa: Conversa): string {
+    if (conversa.resumo_da_ultima) {
+      return conversa.resumo_da_ultima;
+    }
+    return conversa.tipo === 'canal' ? 'Só a direção publica' : 'Nenhuma mensagem ainda';
   }
 
   protected quando(iso: string | null): string {
-    return iso ? desdeQuando(iso) : '';
+    return iso ? quandoCurto(iso) : '';
   }
 
   protected trocarFiltro(filtro: Filtro): void {
@@ -349,36 +323,54 @@ export class Conversas {
     }
   }
 
-  protected async abrirNovoGrupo(): Promise<void> {
-    this.novoGrupo.set(true);
+  protected async abrirNova(): Promise<void> {
+    this.nova.set(true);
+    this.erroDaNova.set(null);
     if (this.equipe().length === 0) {
-      const equipe = await firstValueFrom(this.api.get<UsuarioResumo[]>('/usuarios'));
-      this.equipe.set(equipe.filter((pessoa) => pessoa.id !== this.sessao.usuario()?.id));
+      try {
+        const equipe = await firstValueFrom(this.api.get<UsuarioResumo[]>('/usuarios'));
+        this.equipe.set(equipe.filter((pessoa) => pessoa.id !== this.sessao.usuario()?.id));
+      } catch {
+        this.erroDaNova.set('Não consegui carregar a equipe da escola.');
+      }
     }
   }
 
-  protected alternar(id: number): void {
-    this.escolhidos.update((atuais) =>
-      atuais.includes(id) ? atuais.filter((outro) => outro !== id) : [...atuais, id],
-    );
+  protected fecharNova(): void {
+    this.nova.set(false);
+    this.nomeDoGrupo.set('');
+    this.escolhidos.set([]);
   }
 
-  protected async criarGrupo(): Promise<void> {
+  protected alternar(id: number): void {
+    const grupo = this.podeCriarGrupo() && this.nomeDoGrupo().trim().length > 0;
+    this.escolhidos.update((atuais) => {
+      if (atuais.includes(id)) {
+        return atuais.filter((outro) => outro !== id);
+      }
+      return grupo ? [...atuais, id] : [id];
+    });
+  }
+
+  protected async criar(): Promise<void> {
     this.salvando.set(true);
+    const nome = this.nomeDoGrupo().trim();
+    const grupo = this.podeCriarGrupo() && nome.length > 0;
     try {
       const conversa = await firstValueFrom(
         this.api.post<Conversa>('/conversas', {
-          tipo: 'grupo',
-          nome: this.nomeDoGrupo().trim(),
+          tipo: grupo ? 'grupo' : 'individual',
+          nome: grupo ? nome : null,
           membros: this.escolhidos(),
         }),
       );
-      this.novoGrupo.set(false);
-      this.nomeDoGrupo.set('');
-      this.escolhidos.set([]);
+      this.fecharNova();
+      await this.carregar(false);
       await this.router.navigate(['/conversas', conversa.id]);
     } catch (erro) {
-      this.erro.set(erro instanceof ErroDeApi ? erro.message : 'Não consegui criar o grupo.');
+      this.erroDaNova.set(
+        erro instanceof ErroDeApi ? erro.message : 'Não consegui abrir a conversa.',
+      );
     } finally {
       this.salvando.set(false);
     }

@@ -107,3 +107,72 @@ export function tiqueDeRecibo(
   }
   return quantas > 0 ? '✓·' : '✓';
 }
+
+/** Cor de fundo do avatar, estável para o mesmo nome (1 a 6). */
+export function corDoAvatar(nome: string): number {
+  let soma = 0;
+  for (const letra of nome) {
+    soma = (soma * 31 + letra.charCodeAt(0)) >>> 0;
+  }
+  return (soma % 6) + 1;
+}
+
+const MESMO_DIA = (a: Date, b: Date): boolean => a.toDateString() === b.toDateString();
+
+/** "Hoje", "Ontem", "Terça" ou a data, como no cabeçalho de um dia de conversa. */
+export function rotuloDoDia(iso: string | null | undefined, agora = new Date()): string {
+  if (!iso) {
+    return '';
+  }
+  const data = new Date(iso);
+  if (Number.isNaN(data.getTime())) {
+    return '';
+  }
+  if (MESMO_DIA(data, agora)) {
+    return 'Hoje';
+  }
+  const ontem = new Date(agora.getTime() - 86_400_000);
+  if (MESMO_DIA(data, ontem)) {
+    return 'Ontem';
+  }
+  if (agora.getTime() - data.getTime() < 6 * 86_400_000) {
+    const dia = data.toLocaleDateString('pt-BR', { weekday: 'long' });
+    return (dia[0].toUpperCase() + dia.slice(1)).replace('-feira', '');
+  }
+  return data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+/** Hora se foi hoje, senão o dia: usado na lista de conversas e nos avisos. */
+export function quandoCurto(iso: string | null | undefined, agora = new Date()): string {
+  if (!iso) {
+    return '';
+  }
+  const data = new Date(iso);
+  if (Number.isNaN(data.getTime())) {
+    return '';
+  }
+  if (MESMO_DIA(data, agora)) {
+    return horaCurta(iso);
+  }
+  const rotulo = rotuloDoDia(iso, agora);
+  return rotulo.includes('/')
+    ? data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+    : rotulo;
+}
+
+/** "hoje, 08:36" ou "terça, 14:30": para textos corridos. */
+export function quando(iso: string | null | undefined, agora = new Date()): string {
+  if (!iso) {
+    return '';
+  }
+  const rotulo = rotuloDoDia(iso, agora);
+  return `${rotulo.toLowerCase()}, ${horaCurta(iso)}`;
+}
+
+/** Faixa de frequência no ano, para a cor das barras e dos pontos. */
+export function faixaDeFrequencia(fracao: number): 'critical' | 'serious' | 'ok' {
+  if (fracao < 0.75) {
+    return 'critical';
+  }
+  return fracao < 0.925 ? 'serious' : 'ok';
+}

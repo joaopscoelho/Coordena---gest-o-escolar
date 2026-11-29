@@ -25,25 +25,27 @@ export const rotas: Routes = [
     canActivate: [guardaDeAprovado],
     loadComponent: () => import('./layout/casca').then((m) => m.Casca),
     children: [
-      {
-        path: '',
-        title: 'Coordena',
-        loadComponent: () => import('./paginas/inicio').then((m) => m.Inicio),
-      },
+      { path: '', pathMatch: 'full', redirectTo: 'conversas' },
       {
         path: 'conversas',
         title: 'Conversas',
         loadComponent: () => import('./paginas/conversas').then((m) => m.Conversas),
+        children: [
+          {
+            path: '',
+            loadComponent: () => import('./paginas/conversa-vazia').then((m) => m.ConversaVazia),
+          },
+          {
+            path: ':id',
+            title: 'Conversa',
+            loadComponent: () => import('./paginas/conversa').then((m) => m.Conversa),
+          },
+        ],
       },
       {
-        path: 'conversas/:id',
-        title: 'Conversa',
-        loadComponent: () => import('./paginas/conversa').then((m) => m.Conversa),
-      },
-      {
-        path: 'comunicados',
-        title: 'Comunicados',
-        loadComponent: () => import('./paginas/comunicados').then((m) => m.Comunicados),
+        path: 'arquivos',
+        title: 'Arquivos da escola',
+        loadComponent: () => import('./paginas/arquivos').then((m) => m.Arquivos),
       },
       {
         path: 'avisos',
