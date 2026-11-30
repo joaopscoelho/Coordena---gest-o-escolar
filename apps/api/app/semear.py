@@ -234,6 +234,12 @@ def semear() -> None:  # noqa: PLR0915
 
     if sessao.scalar(select(Aluno).limit(1)) is not None:
         print("Já existem dados. Apague o banco antes de semear de novo.", file=sys.stderr)
+        print(
+            "Se o que falta é só a senha de acesso, nada precisa ser apagado:\n"
+            "  python -m app.contas listar\n"
+            "  python -m app.contas senha --todos uma-senha-boa",
+            file=sys.stderr,
+        )
         sessao.close()
         return
 

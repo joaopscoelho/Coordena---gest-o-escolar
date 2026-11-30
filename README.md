@@ -131,6 +131,19 @@ O semeador imprime no fim o e-mail e a senha para entrar. A mesma senha vale par
 as nove contas fictícias, uma de cada perfil, para você comparar o que cada uma
 enxerga.
 
+O semeador não roda sobre um banco que já tem dados — ele avisa e sai, sem mexer
+em nada. Se o banco já existe e o que falta é só a senha de acesso (o caso de
+quem atualizou o app depois que a entrada por senha passou a existir), use:
+
+```bash
+docker compose exec api python -m app.contas listar
+docker compose exec api python -m app.contas senha --todos uma-senha-boa
+```
+
+`listar` mostra cada conta, o perfil e se ela já tem senha. `senha` define a
+senha sem apagar nada; `--todos` faz isso para todas de uma vez, o que só faz
+sentido numa instalação de teste.
+
 Um roteiro curto de demonstração:
 
 1. Entre como **Marina Fictícia da Silva** (direção) e abra **Frequência**: os
