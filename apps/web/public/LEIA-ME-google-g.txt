@@ -13,9 +13,15 @@ desenhada por nós. Há dois jeitos de tê-la na tela:
    certo e o tema escuro, e ele continua correto quando o Google mudar o
    desenho. É o caminho recomendado.
 
-2. Baixar o arquivo oficial da marca no kit de identidade do Google
-   (developers.google.com/identity/branding-guidelines) e salvá-lo aqui como
-   google-g.svg. O app passa a usá-lo sozinho, sem mais nenhuma mudança.
+2. Baixar o kit oficial do Google em
+   developers.google.com/identity/branding-guidelines ("Download Pre-Approved
+   Brand Icons") e salvar a marca aqui, com um destes dois nomes:
+
+       google-g.svg      (preferido)
+       google-g.png
+
+   O app procura o SVG primeiro e, se não achar, o PNG. Basta salvar e
+   recarregar a página: não há mais nenhuma mudança a fazer no código.
 
 Sem nenhum dos dois, o botão aparece com um espaço neutro do mesmo tamanho no
 lugar da marca: o resto continua na especificação.

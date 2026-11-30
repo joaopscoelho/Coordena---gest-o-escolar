@@ -110,15 +110,8 @@ import { Icone } from '../ui/icone';
               Roboto Medium 14px e a marca à esquerda, com 12px de folga.
             -->
             <button class="botao-google-padrao" type="button" (click)="avisarSobreOGoogle()">
-              @if (marcaDisponivel()) {
-                <img
-                  class="marca"
-                  src="google-g.svg"
-                  alt=""
-                  width="18"
-                  height="18"
-                  (error)="marcaDisponivel.set(false)"
-                />
+              @if (marca(); as arquivo) {
+                <img class="marca" [src]="arquivo" alt="" width="18" height="18" />
               } @else {
                 <span class="marca sem-arquivo" aria-hidden="true"></span>
               }
@@ -280,12 +273,39 @@ export class Entrada implements AfterViewInit {
   protected readonly senha = signal('');
   protected readonly mostrarSenha = signal(false);
   protected readonly googlePronto = signal(false);
-  protected readonly marcaDisponivel = signal(true);
+
+  /**
+   * Onde procurar a marca do Google, em ordem. O arquivo vem do kit oficial do
+   * Google (ver public/LEIA-ME-google-g.txt) e pode ser SVG ou PNG. Sem nenhum
+   * deles, o botão mostra um espaço neutro: a marca registrada não é desenhada
+   * aqui.
+   *
+   * A procura acontece antes de desenhar, e não por evento de erro na <img>,
+   * para não depender da ordem em que o navegador dispara os erros.
+   */
+  private readonly CAMINHOS_DA_MARCA = ['google-g.svg', 'google-g.png'];
+  protected readonly marca = signal<string | null>(null);
+
+  private async procurarMarca(): Promise<void> {
+    for (const caminho of this.CAMINHOS_DA_MARCA) {
+      const existe = await new Promise<boolean>((resolver) => {
+        const imagem = new Image();
+        imagem.onload = () => resolver(true);
+        imagem.onerror = () => resolver(false);
+        imagem.src = caminho;
+      });
+      if (existe) {
+        this.marca.set(caminho);
+        return;
+      }
+    }
+  }
   protected readonly recado = signal<string | null>(null);
   protected readonly nomeDaEscola = signal('Escola Estadual');
 
   constructor() {
     void this.carregarNomeDaEscola();
+    void this.procurarMarca();
   }
 
   private async carregarNomeDaEscola(): Promise<void> {
