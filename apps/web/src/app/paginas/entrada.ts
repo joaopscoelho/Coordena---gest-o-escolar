@@ -1,41 +1,15 @@
 import { AfterViewInit, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 
 import { Api } from '../nucleo/api';
-import { corDoAvatar, iniciais } from '../nucleo/formato';
 import { Google } from '../nucleo/google';
-import { Perfil } from '../nucleo/modelos';
 import { Sessao } from '../nucleo/sessao';
 import { Icone } from '../ui/icone';
 
-interface PessoaDaEscola {
-  email: string;
-  nome: string;
-  perfil: string;
-}
-
-/** O que cada perfil alcança no app, pelas regras de acesso mínimo por perfil. */
-const O_QUE_VE: Record<string, string> = {
-  direcao: 'tudo da escola: todas as turmas, os motivos das faltas justificadas e os comunicados.',
-  especialista:
-    'todas as turmas, os motivos das faltas justificadas e as buscas ativas; não publica comunicados.',
-  secretaria:
-    'todas as turmas, importa as planilhas e registra as faltas justificadas com o documento.',
-  professor: 'só as turmas em que dá aula, e vê que a falta foi justificada, sem o motivo.',
-  pendente: 'nada ainda: o acesso fica aguardando a liberação da direção.',
-};
-
-const CARGO: Record<string, string> = {
-  direcao: 'Diretora',
-  especialista: 'Especialista em Educação Básica',
-  secretaria: 'Secretaria',
-  professor: 'Professor',
-  pendente: 'Aguardando liberação',
-};
-
 @Component({
   selector: 'co-entrada',
-  imports: [Icone],
+  imports: [FormsModule, Icone],
   template: `
     <header class="pbar">
       <span class="brand">
@@ -54,59 +28,90 @@ const CARGO: Record<string, string> = {
             Mensagens da equipe, comunicados com confirmação de leitura, a frequência dos alunos com
             faltas justificadas e alertas, o calendário letivo e os arquivos do Drive da escola.
           </p>
-
-          <div #botaoDoGoogle class="botao-do-google"></div>
-
-          @if (!googlePronto()) {
-            <button class="gbtn" type="button" (click)="avisarSobreOGoogle()">
-              <span class="g"><co-i nome="user" tam="sm" /></span>
-              Entrar com a conta da escola
-            </button>
-          }
-
-          @if (sessao.erro()) {
-            <p class="aviso-erro" role="alert"><co-i nome="alert" tam="sm" />{{ sessao.erro() }}</p>
-          }
-
-          @if (recado()) {
-            <p class="aviso-erro" role="status"><co-i nome="info" tam="sm" />{{ recado() }}</p>
-          }
-
           <p class="fine">
-            Cada pessoa entra com a conta institucional da escola, e o app usa as permissões que ela
-            já tem no Drive. O primeiro acesso de alguém novo fica aguardando a liberação da
-            direção.
+            O acesso é só da equipe da escola. Alunos e famílias não entram aqui. Se você ainda não
+            tem senha, peça à direção.
           </p>
         </div>
 
-        @if (pessoas().length) {
-          <div class="badges" role="group" aria-labelledby="titulo-dos-crachas">
-            <p class="badges-h" id="titulo-dos-crachas">Entrar como</p>
-            @for (pessoa of pessoas(); track pessoa.email) {
-              <button
-                class="cracha"
-                type="button"
-                [class.loading]="entrando() === pessoa.email"
-                [disabled]="entrando() !== null"
-                (click)="entrarComo(pessoa)"
-              >
-                <span class="who-row">
-                  <span class="avatar" [attr.data-c]="cor(pessoa.nome)" aria-hidden="true">{{
-                    sigla(pessoa.nome)
-                  }}</span>
-                  <span>
-                    <b>{{ pessoa.nome }}</b>
-                    <span class="cargo">{{
-                      entrando() === pessoa.email ? 'Entrando…' : cargo(pessoa.perfil)
-                    }}</span>
-                  </span>
-                </span>
-                <span class="mail">{{ pessoa.email }}</span>
-                <span class="sees"><strong>Vê:</strong> {{ oQueVe(pessoa.perfil) }}</span>
-              </button>
+        <div class="caixa-de-entrada">
+          <form class="form-de-entrada" (ngSubmit)="entrar()">
+            <h2>Entrar</h2>
+
+            <div class="field">
+              <label for="email">E-mail da escola</label>
+              <input
+                id="email"
+                type="email"
+                name="email"
+                autocomplete="username"
+                inputmode="email"
+                autocapitalize="off"
+                spellcheck="false"
+                required
+                [(ngModel)]="email"
+                [disabled]="sessao.carregando()"
+              />
+            </div>
+
+            <div class="field">
+              <label for="senha">Senha</label>
+              <span class="caixa-da-senha">
+                <input
+                  id="senha"
+                  [type]="mostrarSenha() ? 'text' : 'password'"
+                  name="senha"
+                  autocomplete="current-password"
+                  required
+                  [(ngModel)]="senha"
+                  [disabled]="sessao.carregando()"
+                />
+                <button
+                  class="icon-btn"
+                  type="button"
+                  [attr.aria-label]="mostrarSenha() ? 'Esconder a senha' : 'Mostrar a senha'"
+                  [attr.aria-pressed]="mostrarSenha()"
+                  (click)="mostrarSenha.set(!mostrarSenha())"
+                >
+                  <co-i nome="eye" tam="sm" />
+                </button>
+              </span>
+            </div>
+
+            @if (sessao.erro()) {
+              <p class="warnbox" role="alert">
+                <co-i nome="alert" tam="sm" /><span>{{ sessao.erro() }}</span>
+              </p>
             }
-          </div>
-        }
+
+            <button
+              class="btn primary"
+              type="submit"
+              style="width: 100%; height: 44px"
+              [disabled]="!podeEntrar() || sessao.carregando()"
+            >
+              {{ sessao.carregando() ? 'Entrando…' : 'Entrar' }}
+            </button>
+
+            <p class="esqueci">
+              Esqueceu a senha? A direção da escola define uma nova para você em
+              <strong>Equipe</strong>.
+            </p>
+          </form>
+
+          <div class="ou"><span>ou</span></div>
+
+          <div #botaoDoGoogle class="botao-do-google"></div>
+          @if (!googlePronto()) {
+            <button class="gbtn" type="button" (click)="avisarSobreOGoogle()">
+              <span class="g"><co-i nome="user" tam="sm" /></span>
+              Entrar com a conta Google da escola
+            </button>
+            @if (recado()) {
+              <p class="fine">{{ recado() }}</p>
+            }
+          }
+        </div>
       </div>
     </section>
   `,
@@ -115,23 +120,81 @@ const CARGO: Record<string, string> = {
       display: contents;
     }
 
-    .botao-do-google {
+    .caixa-de-entrada {
+      display: grid;
+      gap: 16px;
+      align-content: start;
+      max-width: 420px;
+      width: 100%;
+      padding: 22px 24px 24px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .form-de-entrada {
+      display: grid;
+      gap: 14px;
+    }
+
+    .form-de-entrada h2 {
+      margin: 0;
+      font-family: var(--f-display);
+      font-weight: 700;
+      font-size: 22px;
+    }
+
+    .form-de-entrada input {
+      height: 44px;
+    }
+
+    .caixa-da-senha {
+      position: relative;
+      display: block;
+    }
+
+    .caixa-da-senha input {
+      width: 100%;
+      padding-right: 46px;
+    }
+
+    .caixa-da-senha .icon-btn {
+      position: absolute;
+      right: 3px;
+      top: 3px;
+      width: 38px;
+      height: 38px;
+    }
+
+    .esqueci {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-3);
+    }
+
+    .ou {
       display: flex;
-      min-height: 0;
+      align-items: center;
+      gap: 12px;
+      color: var(--ink-3);
+      font-size: 13px;
+    }
+
+    .ou::before,
+    .ou::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--line);
     }
 
     .botao-do-google:not(:empty) {
       min-height: 44px;
-      margin-bottom: 4px;
     }
 
-    .aviso-erro {
-      display: flex;
-      gap: 8px;
-      align-items: flex-start;
-      margin: 12px 0 0;
-      font-size: 14px;
-      color: var(--critical-text);
+    .warnbox {
+      margin: 0;
     }
   `,
 })
@@ -141,31 +204,24 @@ export class Entrada implements AfterViewInit {
   private readonly api = inject(Api);
 
   private readonly botaoDoGoogle = viewChild.required<ElementRef<HTMLElement>>('botaoDoGoogle');
+
+  protected readonly email = signal('');
+  protected readonly senha = signal('');
+  protected readonly mostrarSenha = signal(false);
   protected readonly googlePronto = signal(false);
   protected readonly recado = signal<string | null>(null);
-  protected readonly pessoas = signal<PessoaDaEscola[]>([]);
   protected readonly nomeDaEscola = signal('Escola Estadual');
-  protected readonly entrando = signal<string | null>(null);
 
   constructor() {
-    void this.carregarPessoas();
+    void this.carregarNomeDaEscola();
   }
 
-  /** A lista de quem já tem acesso vem do servidor. */
-  private async carregarPessoas(): Promise<void> {
+  private async carregarNomeDaEscola(): Promise<void> {
     try {
-      const saude = await firstValueFrom(
-        this.api.get<{ modo_demonstracao: boolean; escola?: string }>('/saude'),
-      );
+      const saude = await firstValueFrom(this.api.get<{ escola?: string }>('/saude'));
       if (saude.escola) {
         this.nomeDaEscola.set(saude.escola);
       }
-      if (!saude.modo_demonstracao) {
-        return;
-      }
-      this.pessoas.set(
-        await firstValueFrom(this.api.get<PessoaDaEscola[]>('/auth/demonstracao/usuarios')),
-      );
     } catch {
       this.recado.set(
         'Não consegui falar com o servidor do Coordena agora. Confira se ele está no ar e recarregue a página.',
@@ -173,35 +229,24 @@ export class Entrada implements AfterViewInit {
     }
   }
 
-  protected sigla(nome: string): string {
-    return iniciais(nome);
+  protected podeEntrar(): boolean {
+    return this.email().trim().length > 4 && this.senha().length > 0;
   }
 
-  protected cor(nome: string): number {
-    return corDoAvatar(nome);
-  }
-
-  protected cargo(perfil: string): string {
-    return CARGO[perfil] ?? perfil;
-  }
-
-  protected oQueVe(perfil: string): string {
-    return O_QUE_VE[perfil as Perfil] ?? '';
+  protected async entrar(): Promise<void> {
+    if (!this.podeEntrar() || this.sessao.carregando()) {
+      return;
+    }
+    await this.sessao.entrarComSenha(this.email().trim(), this.senha());
+    if (!this.sessao.erro()) {
+      this.senha.set('');
+    }
   }
 
   protected avisarSobreOGoogle(): void {
     this.recado.set(
-      'A entrada pela conta Google do Workspace da escola depende da liberação do app pela SEE-MG. Enquanto isso, entre pelo seu nome na lista ao lado.',
+      'A entrada pela conta Google do Workspace da escola depende da liberação do app pela SEE-MG. Enquanto isso, use o seu e-mail e senha.',
     );
-  }
-
-  protected async entrarComo(pessoa: PessoaDaEscola): Promise<void> {
-    this.entrando.set(pessoa.email);
-    try {
-      await this.sessao.entrarParaDemonstracao(pessoa.email);
-    } finally {
-      this.entrando.set(null);
-    }
   }
 
   async ngAfterViewInit(): Promise<void> {
@@ -211,7 +256,7 @@ export class Entrada implements AfterViewInit {
       );
       this.googlePronto.set(true);
     } catch {
-      // Sem o Google configurado, a tela segue com a lista de pessoas da escola.
+      // Sem o Google configurado, a entrada por e-mail e senha continua valendo.
       this.googlePronto.set(false);
     }
   }

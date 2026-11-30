@@ -16,6 +16,7 @@ from app.core.dependencias import (
 )
 from app.core.limite_taxa import limite_entrada
 from app.core.perfis import Perfil, capacidades
+from app.core import senha as cofre
 from app.core.seguranca import (
     COOKIE_SESSAO,
     criar_token_sessao,
@@ -26,10 +27,11 @@ from app.core.seguranca import (
 )
 from app.core.tempo import agora_utc
 from app.esquemas.comuns import (
-    EntradaDemonstracao,
+    EntradaComSenha,
     EntradaGoogle,
     EscolaResumo,
     Mensagem,
+    TrocaDeSenha,
     UsuarioAtual,
     UsuarioResumo,
 )
@@ -188,51 +190,65 @@ def entrar_com_google(
     return _montar_usuario_atual(usuario, escola, expira_em)
 
 
-@rotas.post("/auth/demonstracao", response_model=UsuarioAtual)
-def entrar_para_demonstracao(
-    corpo: EntradaDemonstracao,
+@rotas.post("/auth/entrar", response_model=UsuarioAtual)
+def entrar_com_senha(
+    corpo: EntradaComSenha,
     pedido: Request,
     resposta: Response,
     sessao: SessaoBanco,
 ) -> UsuarioAtual:
-    """Entrada sem Google, só para apresentar o sistema.
+    """RF01 - entrada por e-mail e senha, para quem não usa a conta Google.
 
-    Existe porque a liberação do app no Google Workspace da rede depende da
-    SEE-MG (escopo, seção 11) e a escola precisa poder mostrar o produto antes
-    disso. Três travas: a rota só existe com COORDENA_MODO_DEMONSTRACAO ligado,
-    nunca responde em produção, e só aceita quem já está cadastrado — ela não
-    cria conta nenhuma.
+    A resposta é a mesma para e-mail desconhecido e senha errada, de propósito:
+    senão a tela vira uma forma de descobrir quem tem conta na escola.
     """
-    config = obter_config()
-    if not config.modo_demonstracao or config.producao:
-        # Em produção a rota nem admite existir.
+    endereco = endereco_do_pedido(pedido) or "desconhecido"
+    email = corpo.email.strip().lower()
+
+    # Dois limites: por endereço, contra varredura; por e-mail, contra ataque
+    # a uma conta só vindo de vários lugares.
+    if not limite_entrada.permitido(endereco) or not limite_entrada.permitido(f"conta:{email}"):
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail={"codigo": "nao_encontrado"}
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail={
+                "codigo": "muitas_tentativas",
+                "mensagem": "Muitas tentativas. Aguarde um minuto e tente de novo.",
+            },
         )
 
     escola = _escola_da_instalacao(sessao)
     usuario = sessao.scalar(
-        select(Usuario).where(Usuario.escola_id == escola.id, Usuario.email == corpo.email.lower())
+        select(Usuario).where(Usuario.escola_id == escola.id, Usuario.email == email)
     )
-    if usuario is None or not usuario.ativo:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={
-                "codigo": "usuario_desconhecido",
-                "mensagem": "Este e-mail não está cadastrado nesta instalação.",
-            },
+
+    recusa = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail={"codigo": "credenciais_invalidas", "mensagem": "E-mail ou senha incorretos."},
+    )
+
+    if usuario is None or not usuario.ativo or not cofre.conferir(corpo.senha, usuario.senha_hash):
+        auditoria.registrar(
+            sessao,
+            usuario_id=usuario.id if usuario else None,
+            acao="entrada_recusada",
+            entidade="usuario",
+            entidade_id=usuario.id if usuario else None,
+            dados={"email": email, "motivo": "credenciais_invalidas"},
+            ip=endereco,
         )
+        sessao.commit()
+        raise recusa
 
     marcar_acesso(sessao, usuario)
     servico_de_conversas.sincronizar_conversas(sessao, usuario)
     auditoria.registrar(
         sessao,
         usuario_id=usuario.id,
-        acao="entrada_demonstracao",
+        acao="entrada",
         entidade="usuario",
         entidade_id=usuario.id,
-        dados={"perfil": str(usuario.perfil)},
-        ip=endereco_do_pedido(pedido),
+        dados={"perfil": str(usuario.perfil), "meio": "senha"},
+        ip=endereco,
     )
 
     token, expira_em = criar_token_sessao(usuario.id, usuario.sessao_versao)
@@ -240,21 +256,45 @@ def entrar_para_demonstracao(
     return _montar_usuario_atual(usuario, escola, expira_em)
 
 
-@rotas.get("/auth/demonstracao/usuarios")
-def usuarios_para_demonstracao(sessao: SessaoBanco) -> list[dict]:
-    """Quem está disponível para entrar na demonstração."""
-    config = obter_config()
-    if not config.modo_demonstracao or config.producao:
+@rotas.post(
+    "/auth/senha", response_model=Mensagem, dependencies=[Depends(exigir_csrf)]
+)
+def trocar_a_propria_senha(
+    corpo: TrocaDeSenha,
+    pedido: Request,
+    usuario: UsuarioDaSessao,
+    sessao: SessaoBanco,
+) -> Mensagem:
+    """Troca da própria senha. Quem já tem uma precisa informar a atual."""
+    if usuario.senha_hash and not cofre.conferir(corpo.senha_atual or "", usuario.senha_hash):
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail={"codigo": "nao_encontrado"}
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"codigo": "senha_atual_errada", "mensagem": "A senha atual não confere."},
         )
-    pessoas = sessao.scalars(
-        select(Usuario).where(Usuario.ativo.is_(True)).order_by(Usuario.perfil, Usuario.nome)
+
+    problema = cofre.problema(corpo.senha_nova, email=usuario.email, nome=usuario.nome)
+    if problema:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"codigo": "senha_fraca", "mensagem": problema},
+        )
+
+    usuario.senha_hash = cofre.criar_hash(corpo.senha_nova)
+    usuario.senha_definida_em = agora_utc()
+    # Trocar a senha derruba as sessões abertas em outros aparelhos.
+    usuario.sessao_versao += 1
+    sessao.add(usuario)
+    auditoria.registrar(
+        sessao,
+        usuario_id=usuario.id,
+        acao="senha_trocada",
+        entidade="usuario",
+        entidade_id=usuario.id,
+        ip=endereco_do_pedido(pedido),
     )
-    return [
-        {"email": pessoa.email, "nome": pessoa.nome, "perfil": str(pessoa.perfil)}
-        for pessoa in pessoas
-    ]
+    return Mensagem(
+        mensagem="Senha trocada. As sessões abertas em outros aparelhos foram encerradas."
+    )
 
 
 @rotas.get("/me", response_model=UsuarioAtual)

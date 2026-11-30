@@ -1,10 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 
 import { corDoAvatar, horaCurta, iniciais, quando } from '../nucleo/formato';
 import { Icone } from '../ui/icone';
 import { NOME_DO_PERFIL, PreferenciaDeNotificacao } from '../nucleo/modelos';
 import { Push } from '../nucleo/push';
+import { Api, ErroDeApi } from '../nucleo/api';
 import { Sessao } from '../nucleo/sessao';
 
 @Component({
@@ -145,6 +147,57 @@ import { Sessao } from '../nucleo/sessao';
             <section class="panel">
               <div class="panel-h">
                 <div>
+                  <h2>Senha</h2>
+                  <p>
+                    Trocar a senha encerra as sessões abertas nos outros aparelhos. Use uma senha de
+                    pelo menos 10 caracteres, que você consiga lembrar.
+                  </p>
+                </div>
+              </div>
+              <form class="panel-b" (ngSubmit)="trocarSenha()">
+                <div class="row2">
+                  <div class="field">
+                    <label for="senha-atual">Senha atual</label>
+                    <input
+                      id="senha-atual"
+                      type="password"
+                      name="senhaAtual"
+                      autocomplete="current-password"
+                      [(ngModel)]="senhaAtual"
+                    />
+                  </div>
+                  <div class="field">
+                    <label for="senha-nova">Senha nova</label>
+                    <input
+                      id="senha-nova"
+                      type="password"
+                      name="senhaNova"
+                      autocomplete="new-password"
+                      [(ngModel)]="senhaNova"
+                    />
+                  </div>
+                </div>
+                @if (erroDaSenha()) {
+                  <div class="warnbox" role="alert" style="margin-top: 10px">
+                    <co-i nome="alert" tam="sm" /><span>{{ erroDaSenha() }}</span>
+                  </div>
+                }
+                @if (senhaTrocada()) {
+                  <div class="okbox" role="status" style="margin-top: 10px">
+                    <co-i nome="check" tam="sm" /><span>{{ senhaTrocada() }}</span>
+                  </div>
+                }
+                <div class="toolbar" style="margin-top: 12px">
+                  <button class="btn primary" type="submit" [disabled]="!senhaNova() || trocando()">
+                    <co-i nome="lock" tam="sm" />{{ trocando() ? 'Trocando…' : 'Trocar senha' }}
+                  </button>
+                </div>
+              </form>
+            </section>
+
+            <section class="panel">
+              <div class="panel-h">
+                <div>
                   <h2>Sair</h2>
                   <p>
                     Saindo de todos os dispositivos, as sessões abertas no computador da escola e em
@@ -177,7 +230,13 @@ import { Sessao } from '../nucleo/sessao';
 export class Conta {
   protected readonly sessao = inject(Sessao);
   protected readonly push = inject(Push);
+  private readonly api = inject(Api);
   protected readonly saindo = signal(false);
+  protected readonly senhaAtual = signal('');
+  protected readonly senhaNova = signal('');
+  protected readonly trocando = signal(false);
+  protected readonly erroDaSenha = signal<string | null>(null);
+  protected readonly senhaTrocada = signal<string | null>(null);
   protected readonly preferencia = signal<PreferenciaDeNotificacao | null>(null);
 
   constructor() {
@@ -190,6 +249,32 @@ export class Conta {
       this.preferencia.set(await this.push.preferencias());
     } catch {
       // Sem conexão: a seção de notificações fica fora da tela.
+    }
+  }
+
+  protected async trocarSenha(): Promise<void> {
+    if (!this.senhaNova() || this.trocando()) {
+      return;
+    }
+    this.trocando.set(true);
+    this.erroDaSenha.set(null);
+    this.senhaTrocada.set(null);
+    try {
+      const resposta = await firstValueFrom(
+        this.api.post<{ mensagem: string }>('/auth/senha', {
+          senha_atual: this.senhaAtual() || null,
+          senha_nova: this.senhaNova(),
+        }),
+      );
+      this.senhaTrocada.set(resposta.mensagem);
+      this.senhaAtual.set('');
+      this.senhaNova.set('');
+    } catch (erro) {
+      this.erroDaSenha.set(
+        erro instanceof ErroDeApi ? erro.message : 'Não consegui trocar a senha agora.',
+      );
+    } finally {
+      this.trocando.set(false);
     }
   }
 

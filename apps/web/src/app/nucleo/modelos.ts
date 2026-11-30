@@ -37,6 +37,7 @@ export interface UsuarioResumo {
   foto_url: string | null;
   criado_em: string;
   ultimo_acesso_em: string | null;
+  tem_senha?: boolean;
   atribuicoes: Atribuicao[];
 }
 

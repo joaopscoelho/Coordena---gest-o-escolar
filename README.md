@@ -99,23 +99,31 @@ adicionado à tela de início (iOS 16.4 ou mais novo).
 Enquanto o app não estiver liberado no Google Workspace da SEE-MG, a entrada funciona com
 contas de um domínio de teste que você controle (ver `docs/escopo.md`, seção 11).
 
-## Para apresentar sem depender do Google
+## Entrar no app
 
-A entrada do app usa a conta institucional, o que depende de a SEE-MG liberar o
-Coordena no Google Workspace da rede. Para mostrar o produto antes disso:
+Há dois caminhos, e os dois levam à mesma conta:
+
+**E-mail e senha.** É o caminho que funciona hoje, sem depender de ninguém. A
+direção define a senha de cada pessoa da equipe em *Equipe*, e a pessoa troca a
+senha depois em *Minha conta*. A senha é guardada derivada com `scrypt`, da
+biblioteca padrão do Python — nunca em claro. Trocar ou redefinir a senha encerra
+as sessões abertas nos outros aparelhos.
+
+**Conta Google da escola.** É o caminho desejado, porque reaproveita as
+permissões que a pessoa já tem no Drive. Depende de a SEE-MG liberar o Coordena
+no Google Workspace da rede (ver `docs/escopo.md`, seção 11). Enquanto isso não
+sai, o botão fica na tela e explica a situação.
+
+Para montar uma instalação de teste com dados fictícios:
 
 ```bash
-# no .env
-COORDENA_MODO_DEMONSTRACAO=true
-
 docker compose up --build
 make semear          # escola fictícia com 126 alunos, 5 turmas e 2 importações
 ```
 
-A tela de entrada passa a listar as pessoas da escola fictícia; é só escolher uma e
-entrar. **Essa porta é recusada em produção**, mesmo com a variável ligada, e nunca
-cria conta: só aceita quem já está cadastrado. Toda entrada por ela fica na auditoria
-com a ação `entrada_demonstracao`.
+O semeador imprime no fim o e-mail e a senha para entrar. A mesma senha vale para
+as nove contas fictícias, uma de cada perfil, para você comparar o que cada uma
+enxerga.
 
 Um roteiro curto de demonstração:
 

@@ -69,7 +69,17 @@ class UsuarioResumo(Esquema):
     foto_url: str | None = None
     criado_em: datetime
     ultimo_acesso_em: datetime | None = None
+    tem_senha: bool = False
     atribuicoes: list[AtribuicaoResumo] = []
+
+
+class PessoaDaEquipe(Esquema):
+    """O mínimo para escolher alguém numa lista: sem data de acesso nem senha."""
+
+    id: int
+    nome: str
+    email: str
+    perfil: Perfil
 
 
 class UsuarioAtual(UsuarioResumo):
@@ -111,10 +121,24 @@ class EntradaGoogle(BaseModel):
     credencial: str = Field(min_length=20, description="ID token devolvido pelo Google.")
 
 
-class EntradaDemonstracao(BaseModel):
-    """Entrada sem Google, só no modo de demonstração."""
+class EntradaComSenha(BaseModel):
+    """Entrada por e-mail e senha."""
 
     email: str = Field(min_length=5, max_length=255)
+    senha: str = Field(min_length=1, max_length=200)
+
+
+class TrocaDeSenha(BaseModel):
+    """Troca da própria senha, já estando dentro do app."""
+
+    senha_atual: str | None = Field(default=None, max_length=200)
+    senha_nova: str = Field(min_length=1, max_length=200)
+
+
+class SenhaDeOutraPessoa(BaseModel):
+    """A direção define a senha de alguém da equipe."""
+
+    senha_nova: str = Field(min_length=1, max_length=200)
 
 
 class Mensagem(BaseModel):

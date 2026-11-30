@@ -359,7 +359,7 @@ export class Conversas {
     this.erroDaNova.set(null);
     if (this.equipe().length === 0) {
       try {
-        const equipe = await firstValueFrom(this.api.get<UsuarioResumo[]>('/usuarios'));
+        const equipe = await firstValueFrom(this.api.get<UsuarioResumo[]>('/usuarios/equipe'));
         this.equipe.set(equipe.filter((pessoa) => pessoa.id !== this.sessao.usuario()?.id));
       } catch {
         this.erroDaNova.set('Não consegui carregar a equipe da escola.');

@@ -19,6 +19,7 @@ from datetime import date, timedelta
 from openpyxl import Workbook
 from sqlalchemy import select
 
+from app.core import senha as cofre
 from app.core.perfis import Perfil
 from app.core.tempo import agora_utc
 from app.db.base import Base
@@ -49,6 +50,10 @@ TURMAS = [
     ("9º EF AF REG 1 - 2084339", 25),
     ("8º EF AF REG 2 - 2084340", 23),
 ]
+
+#: Senha das contas fictícias. Serve para demonstrar o produto numa instalação
+#: de teste; numa escola de verdade a direção define a senha de cada pessoa.
+SENHA_DEMONSTRACAO = "coordena-escola-2026"
 
 EQUIPE = [
     ("direcao@exemplo.test", "Marina Fictícia da Silva", Perfil.DIRECAO, []),
@@ -258,6 +263,8 @@ def semear() -> None:  # noqa: PLR0915
             nome=nome,
             perfil=perfil,
             google_sub=f"ficticio-{email}",
+            senha_hash=cofre.criar_hash(SENHA_DEMONSTRACAO),
+            senha_definida_em=agora_utc(),
             aprovado_em=agora_utc() if perfil != Perfil.PENDENTE else None,
         )
         sessao.add(usuario)
@@ -523,7 +530,14 @@ def semear() -> None:  # noqa: PLR0915
     print(f"  Escola: {escola.nome}", file=sys.stderr)
     print(f"  Turmas: {len(turmas)} · Alunos: {quantos}", file=sys.stderr)
     print(f"  Equipe: {len(EQUIPE)} usuários · Alertas abertos: {abertos}", file=sys.stderr)
-    print(f"  Entre como: {EQUIPE[0][0]} (direção)", file=sys.stderr)
+    print("", file=sys.stderr)
+    print("  Para entrar, em http://localhost:4200 :", file=sys.stderr)
+    print(f"    e-mail: {EQUIPE[0][0]}  (direção)", file=sys.stderr)
+    print(f"    senha:  {SENHA_DEMONSTRACAO}", file=sys.stderr)
+    print("", file=sys.stderr)
+    print("  A mesma senha vale para as outras contas fictícias:", file=sys.stderr)
+    for email, nome, perfil, _ in EQUIPE[1:]:
+        print(f"    {email:<28} {nome} · {perfil}", file=sys.stderr)
     assert total_de_alunos is not None
 
 

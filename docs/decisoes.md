@@ -169,19 +169,30 @@ num período curto — quem não aparece nela não está "regularizado", apenas 
 listado. Por isso a importação do tipo `busca_ativa` abre alertas e preserva os
 que já existiam, e nunca fecha nada (RF30).
 
-## D21 — Modo de demonstração, com três travas
+## D21 — Entrada por e-mail e senha, ao lado do Google
 
-A entrada do app depende de a SEE-MG liberar o Coordena no Google Workspace da
-rede (escopo, seção 11), o que não tem data. Para a escola poder mostrar o
-produto antes disso, existe `COORDENA_MODO_DEMONSTRACAO`, que permite entrar
-escolhendo uma pessoa já cadastrada, sem senha.
+A entrada pelo Google depende de a SEE-MG liberar o Coordena no Workspace da rede
+(escopo, seção 11), o que não tem data. Em vez de deixar o app esperando, ele
+ganhou entrada própria por e-mail e senha. Os dois caminhos chegam ao mesmo
+usuário: quem entra pelo Google continua sem senha, e quem tem senha pode passar
+a usar o Google depois.
 
-As travas: a rota só existe com a variável ligada; responde 404 em produção mesmo
-com a variável ligada; e só aceita quem já está no banco — ela não cria conta
-nenhuma. Toda entrada por essa porta vai para a auditoria com a ação
-`entrada_demonstracao`, distinta da entrada normal. Os testes cobrem exatamente
-esses três pontos, porque o risco aqui não é a funcionalidade falhar: é ela
-funcionar onde não devia.
+A senha é derivada com `hashlib.scrypt`, da biblioteca padrão. Escolhemos scrypt
+em vez de `bcrypt` ou `argon2` por uma razão prática: não acrescenta dependência,
+então a imagem da API não muda, e ainda assim é uma função própria para senha —
+lenta e cara em memória de propósito. O formato guardado carrega os parâmetros
+(`scrypt$n$r$p$sal$derivada`), para dar para aumentar o custo no futuro sem
+invalidar as senhas antigas.
+
+Três cuidados na rota de entrada: e-mail desconhecido e senha errada devolvem
+exatamente a mesma resposta, senão a tela vira uma forma de descobrir quem tem
+conta na escola; o limite de tentativas conta por endereço **e** por e-mail, para
+que um ataque distribuído não escape; e toda tentativa recusada vai para a
+auditoria. Trocar a senha sobe `sessao_versao`, o que derruba as sessões abertas
+em outros aparelhos.
+
+Quem define a senha de alguém é a direção, em *Equipe* — não existe cadastro
+aberto, porque a conta de uma escola não deve poder ser criada por quem chega.
 
 ## D22 — `dia_do_calendario` em vez de `dia_nao_letivo`
 

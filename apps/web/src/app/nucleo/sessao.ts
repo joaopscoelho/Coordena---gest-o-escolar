@@ -63,20 +63,18 @@ export class Sessao {
     }
   }
 
-  /** Entrada sem Google, só quando o servidor está em modo de demonstração. */
-  async entrarParaDemonstracao(email: string): Promise<void> {
+  /** Entrada por e-mail e senha. */
+  async entrarComSenha(email: string, senha: string): Promise<void> {
     this._erro.set(null);
     this._carregando.set(true);
     try {
       const usuario = await firstValueFrom(
-        this.api.post<UsuarioAtual>('/auth/demonstracao', { email }),
+        this.api.post<UsuarioAtual>('/auth/entrar', { email, senha }),
       );
       this._usuario.set(usuario);
       await this.router.navigateByUrl(usuario.perfil === 'pendente' ? '/pendente' : '/');
     } catch (erro) {
-      this._erro.set(
-        erro instanceof ErroDeApi ? erro.message : 'Não consegui entrar na demonstração.',
-      );
+      this._erro.set(erro instanceof ErroDeApi ? erro.message : 'Não consegui entrar agora.');
     } finally {
       this._carregando.set(false);
     }

@@ -136,7 +136,15 @@ const PERFIS: Perfil[] = ['direcao', 'especialista', 'secretaria', 'professor'];
                       }
                     </small>
                   </span>
-                  <span class="when">último acesso {{ quando(pessoa.ultimo_acesso_em) }}</span>
+                  <span class="conv-side">
+                    @if (!pessoa.tem_senha) {
+                      <span class="st warning"><co-i nome="lock" />Sem senha</span>
+                    }
+                    <span class="when">último acesso {{ quando(pessoa.ultimo_acesso_em) }}</span>
+                    <button class="btn sm" type="button" (click)="abrirSenha(pessoa)">
+                      {{ pessoa.tem_senha ? 'Trocar senha' : 'Definir senha' }}
+                    </button>
+                  </span>
                 </div>
               }
             }
@@ -144,6 +152,56 @@ const PERFIS: Perfil[] = ['direcao', 'especialista', 'secretaria', 'professor'];
         </div>
       </div>
     </section>
+
+    @if (pessoaDaSenha(); as pessoa) {
+      <dialog class="dlg" open>
+        <div class="dlg-in">
+          <div class="dlg-h">
+            <div>
+              <h2>Senha de {{ pessoa.nome }}</h2>
+              <p>
+                Combine a senha com a pessoa e peça que ela troque em Minha conta. Definir a senha
+                encerra as sessões abertas dela.
+              </p>
+            </div>
+            <button class="icon-btn" type="button" aria-label="Fechar" (click)="fecharSenha()">
+              <co-i nome="x" />
+            </button>
+          </div>
+          <form class="dlg-b" (ngSubmit)="salvarSenha()">
+            <div class="field">
+              <label for="senha-da-equipe">Senha nova</label>
+              <input
+                id="senha-da-equipe"
+                type="text"
+                name="senhaDaEquipe"
+                autocomplete="off"
+                [(ngModel)]="senhaNova"
+              />
+              <p class="muted small">
+                Pelo menos 10 caracteres, sem o nome nem o e-mail da pessoa.
+              </p>
+            </div>
+            @if (erroDaSenha()) {
+              <div class="warnbox" role="alert">
+                <co-i nome="alert" tam="sm" /><span>{{ erroDaSenha() }}</span>
+              </div>
+            }
+          </form>
+          <div class="dlg-f">
+            <button class="btn" type="button" (click)="fecharSenha()">Cancelar</button>
+            <button
+              class="btn primary"
+              type="button"
+              [disabled]="!senhaNova() || salvandoSenha()"
+              (click)="salvarSenha()"
+            >
+              <co-i nome="lock" tam="sm" />{{ salvandoSenha() ? 'Salvando…' : 'Definir senha' }}
+            </button>
+          </div>
+        </div>
+      </dialog>
+    }
   `,
   styles: `
     :host {
@@ -161,6 +219,10 @@ export class Equipe {
   protected readonly erro = signal<string | null>(null);
   protected readonly sucesso = signal<string | null>(null);
   protected readonly salvando = signal<number | null>(null);
+  protected readonly pessoaDaSenha = signal<UsuarioResumo | null>(null);
+  protected readonly senhaNova = signal('');
+  protected readonly salvandoSenha = signal(false);
+  protected readonly erroDaSenha = signal<string | null>(null);
   protected readonly escolhas = signal<Record<number, { perfil: Perfil; turmas: number[] }>>({});
 
   constructor() {
@@ -184,6 +246,42 @@ export class Equipe {
 
   protected nomeDoPerfil(perfil: Perfil): string {
     return NOME_DO_PERFIL[perfil];
+  }
+
+  protected abrirSenha(pessoa: UsuarioResumo): void {
+    this.pessoaDaSenha.set(pessoa);
+    this.senhaNova.set('');
+    this.erroDaSenha.set(null);
+  }
+
+  protected fecharSenha(): void {
+    this.pessoaDaSenha.set(null);
+    this.senhaNova.set('');
+  }
+
+  protected async salvarSenha(): Promise<void> {
+    const pessoa = this.pessoaDaSenha();
+    if (!pessoa || !this.senhaNova() || this.salvandoSenha()) {
+      return;
+    }
+    this.salvandoSenha.set(true);
+    this.erroDaSenha.set(null);
+    try {
+      const resposta = await firstValueFrom(
+        this.api.post<{ mensagem: string }>(`/usuarios/${pessoa.id}/senha`, {
+          senha_nova: this.senhaNova(),
+        }),
+      );
+      this.fecharSenha();
+      this.sucesso.set(resposta.mensagem);
+      await this.carregar();
+    } catch (erro) {
+      this.erroDaSenha.set(
+        erro instanceof ErroDeApi ? erro.message : 'Não consegui definir a senha.',
+      );
+    } finally {
+      this.salvandoSenha.set(false);
+    }
   }
 
   protected quando(iso: string | null): string {

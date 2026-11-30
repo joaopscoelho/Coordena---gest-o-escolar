@@ -186,6 +186,14 @@ def entrar(cliente: TestClient, email: str) -> dict:
     return resposta.json()
 
 
+def entrar_com_senha(cliente: TestClient, email: str, senha: str) -> dict:
+    """Entra por e-mail e senha e deixa o cliente pronto para pedidos que alteram dados."""
+    resposta = cliente.post("/auth/entrar", json={"email": email, "senha": senha})
+    assert resposta.status_code == 200, resposta.text
+    cliente.headers[CABECALHO_CSRF] = cliente.cookies.get(COOKIE_CSRF)
+    return resposta.json()
+
+
 @pytest.fixture
 def equipe(banco, escola, turmas) -> dict[str, Usuario]:
     """Direção, especialista, secretaria e dois professores, cada um com suas turmas."""

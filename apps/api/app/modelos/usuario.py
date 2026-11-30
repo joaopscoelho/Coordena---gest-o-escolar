@@ -26,6 +26,10 @@ class Usuario(Base, ChavePrimaria, Criacao):
     )
     ativo: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
+    #: Entrada por e-mail e senha. Fica vazio em quem só entra pelo Google.
+    senha_hash: Mapped[str | None] = mapped_column(String(255))
+    senha_definida_em: Mapped[datetime | None] = mapped_column(DateTime)
+
     #: Sobe de 1 em 1 quando o usuario pede para sair de todos os dispositivos (RF03).
     sessao_versao: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
 
@@ -39,6 +43,10 @@ class Usuario(Base, ChavePrimaria, Criacao):
     atribuicoes: Mapped[list["UsuarioTurma"]] = relationship(  # noqa: F821
         back_populates="usuario", cascade="all, delete-orphan", lazy="selectin"
     )
+
+    @property
+    def tem_senha(self) -> bool:
+        return bool(self.senha_hash)
 
     @property
     def pendente(self) -> bool:

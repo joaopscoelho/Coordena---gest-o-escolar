@@ -10,9 +10,17 @@ from app.core.dependencias import (
     exigir_csrf,
     exigir_perfis,
 )
+from app.core import senha as cofre
+from app.core.dependencias import UsuarioDaSessao
 from app.core.perfis import PERFIS_ATRIBUIVEIS, Perfil
 from app.core.tempo import agora_utc
-from app.esquemas.comuns import UsuarioAtualizar, UsuarioResumo
+from app.esquemas.comuns import (
+    Mensagem,
+    PessoaDaEquipe,
+    SenhaDeOutraPessoa,
+    UsuarioAtualizar,
+    UsuarioResumo,
+)
 from app.modelos.turma import Turma, UsuarioTurma
 from app.modelos.usuario import Usuario
 from app.servicos import conversas as servico_de_conversas
@@ -39,6 +47,73 @@ def listar(
         termo = f"%{q.strip()}%"
         consulta = consulta.where(or_(Usuario.nome.like(termo), Usuario.email.like(termo)))
     return list(sessao.scalars(consulta))
+
+
+@rotas.get("/equipe", response_model=list[PessoaDaEquipe])
+def equipe(sessao: SessaoBanco, usuario: UsuarioDaSessao) -> list[Usuario]:
+    """Quem trabalha na escola, para abrir uma conversa.
+
+    Vale para qualquer pessoa já liberada; devolve só nome, e-mail e perfil.
+    Quem ainda está pendente não vê ninguém.
+    """
+    if usuario.pendente:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"codigo": "acesso_pendente", "mensagem": "O seu acesso ainda não foi liberado."},
+        )
+    return list(
+        sessao.scalars(
+            select(Usuario)
+            .where(Usuario.ativo.is_(True), Usuario.perfil != Perfil.PENDENTE)
+            .order_by(Usuario.nome)
+        )
+    )
+
+
+@rotas.post(
+    "/{usuario_id}/senha", response_model=Mensagem, dependencies=[Depends(exigir_csrf)]
+)
+def definir_senha_de_alguem(
+    usuario_id: int,
+    corpo: SenhaDeOutraPessoa,
+    pedido: Request,
+    sessao: SessaoBanco,
+    quem_define: Usuario = so_direcao,
+) -> Mensagem:
+    """A direção define a senha de alguém da equipe, no primeiro acesso ou se a pessoa esquecer.
+
+    A pessoa deve trocar a senha depois, em Minha conta. Definir a senha
+    derruba as sessões abertas daquela pessoa.
+    """
+    alvo = sessao.get(Usuario, usuario_id)
+    if alvo is None or not alvo.ativo:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"codigo": "nao_encontrado", "mensagem": "Pessoa não encontrada."},
+        )
+
+    problema = cofre.problema(corpo.senha_nova, email=alvo.email, nome=alvo.nome)
+    if problema:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"codigo": "senha_fraca", "mensagem": problema},
+        )
+
+    alvo.senha_hash = cofre.criar_hash(corpo.senha_nova)
+    alvo.senha_definida_em = agora_utc()
+    alvo.sessao_versao += 1
+    sessao.add(alvo)
+    auditoria.registrar(
+        sessao,
+        usuario_id=quem_define.id,
+        acao="senha_definida_pela_direcao",
+        entidade="usuario",
+        entidade_id=alvo.id,
+        ip=endereco_do_pedido(pedido),
+    )
+    return Mensagem(
+        mensagem=f"Senha definida para {alvo.nome}. Peça que a pessoa troque a senha em Minha conta."
+    )
 
 
 @rotas.get("/pendentes", response_model=list[UsuarioResumo])
