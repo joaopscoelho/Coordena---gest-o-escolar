@@ -1,0 +1,21 @@
+Marca do botão "Fazer login com o Google"
+=========================================
+
+O botão de entrada com o Google que aparece na tela de login segue a
+especificação pública do Google (40px de altura, canto de 4px, borda #747775,
+Roboto Medium 14px, marca de 18px à esquerda).
+
+A marca em si — o "G" de quatro cores — é marca registrada do Google e não é
+desenhada por nós. Há dois jeitos de tê-la na tela:
+
+1. Configurar o client ID em apps/web/src/ambiente/ambiente.ts. Aí o próprio
+   script do Google desenha o botão inteiro, com a marca, o texto no idioma
+   certo e o tema escuro, e ele continua correto quando o Google mudar o
+   desenho. É o caminho recomendado.
+
+2. Baixar o arquivo oficial da marca no kit de identidade do Google
+   (developers.google.com/identity/branding-guidelines) e salvá-lo aqui como
+   google-g.svg. O app passa a usá-lo sozinho, sem mais nenhuma mudança.
+
+Sem nenhum dos dois, o botão aparece com um espaço neutro do mesmo tamanho no
+lugar da marca: o resto continua na especificação.

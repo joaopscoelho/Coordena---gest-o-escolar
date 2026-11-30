@@ -56,14 +56,18 @@ export class Google {
       this.iniciado = true;
     }
 
+    // Parâmetros do botão padrão do Google: quem desenha é o script deles, então
+    // a marca, o texto e o contraste seguem as regras do Google sem nós copiarmos
+    // nada. "signin_with" é o texto canônico de uma tela de entrada.
     google.accounts.id.renderButton(destino, {
       type: 'standard',
       theme: 'outline',
       size: 'large',
-      text: 'continue_with',
-      shape: 'pill',
-      logo_alignment: 'center',
+      text: 'signin_with',
+      shape: 'rectangular',
+      logo_alignment: 'left',
       locale: 'pt-BR',
+      width: destino.clientWidth || 372,
     });
   }
 

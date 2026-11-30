@@ -103,9 +103,26 @@ import { Icone } from '../ui/icone';
 
           <div #botaoDoGoogle class="botao-do-google"></div>
           @if (!googlePronto()) {
-            <button class="gbtn" type="button" (click)="avisarSobreOGoogle()">
-              <span class="g"><co-i nome="user" tam="sm" /></span>
-              Entrar com a conta Google da escola
+            <!--
+              Enquanto não há client ID, este botão fica no lugar do que o script
+              do Google desenha. Ele segue a especificação pública do Google para
+              o botão de entrada: 40px de altura, canto de 4px, borda #747775,
+              Roboto Medium 14px e a marca à esquerda, com 12px de folga.
+            -->
+            <button class="botao-google-padrao" type="button" (click)="avisarSobreOGoogle()">
+              @if (marcaDisponivel()) {
+                <img
+                  class="marca"
+                  src="google-g.svg"
+                  alt=""
+                  width="18"
+                  height="18"
+                  (error)="marcaDisponivel.set(false)"
+                />
+              } @else {
+                <span class="marca sem-arquivo" aria-hidden="true"></span>
+              }
+              <span class="rotulo">Fazer login com o Google</span>
             </button>
             @if (recado()) {
               <p class="fine">{{ recado() }}</p>
@@ -190,7 +207,61 @@ import { Icone } from '../ui/icone';
     }
 
     .botao-do-google:not(:empty) {
-      min-height: 44px;
+      min-height: 40px;
+    }
+
+    /* Especificação pública do Google para o botão de entrada, tema claro. */
+    .botao-google-padrao {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border: 1px solid #747775;
+      border-radius: 4px;
+      background: #ffffff;
+      color: #1f1f1f;
+      font-family: Roboto, var(--f-ui);
+      font-weight: 500;
+      font-size: 14px;
+      letter-spacing: 0.25px;
+      transition: background-color 0.15s;
+    }
+
+    .botao-google-padrao:hover {
+      background: #f7f8f8;
+    }
+
+    .botao-google-padrao:active {
+      background: #eff0f0;
+    }
+
+    .botao-google-padrao .marca {
+      width: 18px;
+      height: 18px;
+      flex: none;
+    }
+
+    /* Sem o arquivo da marca, um lugar neutro no mesmo tamanho: a marca do
+       Google não é desenhada por nós. */
+    .botao-google-padrao .marca.sem-arquivo {
+      border: 1px solid #dadce0;
+      border-radius: 50%;
+      background: #f1f3f4;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :host-context(:root:not([data-theme='light'])) .botao-google-padrao {
+        background: #131314;
+        border-color: #8e918f;
+        color: #e3e3e3;
+      }
+
+      :host-context(:root:not([data-theme='light'])) .botao-google-padrao:hover {
+        background: #1e1f20;
+      }
     }
 
     .warnbox {
@@ -209,6 +280,7 @@ export class Entrada implements AfterViewInit {
   protected readonly senha = signal('');
   protected readonly mostrarSenha = signal(false);
   protected readonly googlePronto = signal(false);
+  protected readonly marcaDisponivel = signal(true);
   protected readonly recado = signal<string | null>(null);
   protected readonly nomeDaEscola = signal('Escola Estadual');
 

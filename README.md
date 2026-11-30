@@ -111,8 +111,15 @@ as sessões abertas nos outros aparelhos.
 
 **Conta Google da escola.** É o caminho desejado, porque reaproveita as
 permissões que a pessoa já tem no Drive. Depende de a SEE-MG liberar o Coordena
-no Google Workspace da rede (ver `docs/escopo.md`, seção 11). Enquanto isso não
-sai, o botão fica na tela e explica a situação.
+no Google Workspace da rede (ver `docs/escopo.md`, seção 11).
+
+Com o client ID preenchido em `apps/web/src/ambiente/ambiente.ts`, quem desenha o
+botão é o próprio script do Google: marca, texto e tema escuro vêm dele e seguem
+mudando junto com as regras do Google. Sem o client ID, a tela mostra um botão
+na mesma especificação publicada — 40px de altura, canto de 4px, borda `#747775`,
+Roboto Medium 14px — com um espaço neutro no lugar da marca registrada. Para pôr
+a marca oficial ali sem configurar o client ID, veja
+`apps/web/public/LEIA-ME-google-g.txt`.
 
 Para montar uma instalação de teste com dados fictícios:
 
