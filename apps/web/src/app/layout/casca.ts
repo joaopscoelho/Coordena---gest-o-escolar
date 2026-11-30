@@ -1,11 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import {
-  NavigationEnd,
-  Router,
-  RouterLink,
-  RouterLinkActive,
-  RouterOutlet,
-} from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { firstValueFrom } from 'rxjs';
 
@@ -174,7 +168,9 @@ export class Casca {
   }
 
   /** O grid do app tem três colunas nas conversas e duas nas outras telas. */
-  protected readonly vista = computed(() => (this.url().startsWith('/conversas') ? 'chat' : 'page'));
+  protected readonly vista = computed(() =>
+    this.url().startsWith('/conversas') ? 'chat' : 'page',
+  );
 
   /** No celular, com uma conversa aberta a lista sai da tela. */
   protected readonly conversaAberta = computed(() => /^\/conversas\/[^/]+/.test(this.url()));

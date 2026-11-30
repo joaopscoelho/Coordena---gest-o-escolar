@@ -4,7 +4,8 @@ import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { Api, ErroDeApi } from '../nucleo/api';
-import { desdeQuando } from '../nucleo/formato';
+import { quando } from '../nucleo/formato';
+import { Icone } from '../ui/icone';
 import {
   ImportacaoNaLista,
   NOME_DA_FAIXA,
@@ -14,380 +15,344 @@ import {
 
 @Component({
   selector: 'co-importar',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, Icone],
   template: `
-    <header class="topo">
-      <a routerLink="/frequencia" class="voltar" aria-label="Voltar">‹</a>
-      <h1>Importar planilha</h1>
-    </header>
+    <section class="main">
+      <div class="page">
+        <div class="page-in">
+          <div class="page-head">
+            <div>
+              <a class="link" routerLink="/frequencia">‹ Voltar para a frequência</a>
+              <h1 class="view-title">Importar planilha</h1>
+              <p class="sub">
+                Exporte do SIMADE, do DED+ ou do Google Planilhas. Aceita .xlsx, .xlsm, .xls e .csv,
+                com várias abas e linhas de título antes do cabeçalho.
+              </p>
+            </div>
+          </div>
 
-    @if (erro()) {
-      <p class="aviso erro" role="alert">{{ erro() }}</p>
-    }
-    @if (sucesso()) {
-      <p class="aviso sucesso" role="status">{{ sucesso() }}</p>
-    }
+          <div class="stepper" aria-label="Etapas">
+            <span [class.on]="!previa()" [class.done]="!!previa()"
+              ><i>{{ previa() ? '✓' : '1' }}</i
+              >Arquivo</span
+            >
+            <span aria-hidden="true">›</span>
+            <span [class.on]="!!previa()"><i>2</i>Conferência</span>
+            <span aria-hidden="true">›</span>
+            <span><i>3</i>Gráficos</span>
+          </div>
 
-    @if (!previa()) {
-      <section class="cartao">
-        <p class="ajuda">
-          Exporte do SIMADE, do DED+ ou do Google Planilhas e envie aqui. Aceita .xlsx, .xlsm, .xls
-          e .csv, com várias abas e com linhas de título antes do cabeçalho.
-        </p>
-
-        <fieldset class="tipos">
-          <legend>O que é esta planilha?</legend>
-          <label>
-            <input type="radio" name="tipo" value="completo" [(ngModel)]="tipo" />
-            <span>
-              <strong>Relatório completo da turma</strong>
-              <small>Todos os alunos. Alimenta médias, gráficos e alertas.</small>
-            </span>
-          </label>
-          <label>
-            <input type="radio" name="tipo" value="busca_ativa" [(ngModel)]="tipo" />
-            <span>
-              <strong>Lista de busca ativa</strong>
-              <small>Só alunos em alerta, período curto. Não mexe nas médias da turma.</small>
-            </span>
-          </label>
-        </fieldset>
-
-        <label class="area-de-envio">
-          <input type="file" (change)="escolher($event)" accept=".xlsx,.xlsm,.xls,.csv" />
-          <span>{{ arquivo() ? arquivo()!.name : 'Escolher arquivo' }}</span>
-        </label>
-
-        <button type="button" (click)="conferir()" [disabled]="!arquivo() || conferindo()">
-          {{ conferindo() ? 'Conferindo…' : 'Conferir antes de aplicar' }}
-        </button>
-      </section>
-
-      @if (historico().length) {
-        <h2 class="titulo-da-secao">Importações anteriores</h2>
-        <ul class="lista">
-          @for (item of historico(); track item.id) {
-            <li class="cartao historico">
-              <div>
-                <strong>{{ item.arquivo_nome }}</strong>
-                <p class="ajuda">
-                  {{ item.situacao }} · {{ item.linhas }} linhas ·
-                  {{ quando(item.aplicada_em ?? item.criado_em) }}
-                  @if (item.criado_por) {
-                    · {{ item.criado_por.nome }}
-                  }
-                </p>
-              </div>
-              @if (item.situacao === 'aplicada' && item.id === ultimaAplicada()) {
-                <button type="button" class="perigo" (click)="desfazer(item)">Desfazer</button>
-              }
-            </li>
+          @if (erro()) {
+            <div class="warnbox" role="alert"><co-i nome="alert" tam="sm" />{{ erro() }}</div>
           }
-        </ul>
-      }
-    } @else {
-      @let p = previa()!;
-      <section class="cartao">
-        <h2>Confira antes de aplicar</h2>
-        <p class="ajuda">{{ p.arquivo_nome }} · abas: {{ p.abas.join(', ') }}</p>
+          @if (sucesso()) {
+            <div class="okbox" role="status"><co-i nome="check" tam="sm" />{{ sucesso() }}</div>
+          }
 
-        @if (p.aviso_de_dias_letivos) {
-          <p class="aviso atencao">{{ p.aviso_de_dias_letivos }}</p>
-        }
+          @if (!previa()) {
+            <section class="panel">
+              <div class="panel-h">
+                <div>
+                  <h2>O que é esta planilha?</h2>
+                  <p>O tipo muda o que o Coordena atualiza na escola.</p>
+                </div>
+              </div>
+              <div class="panel-b">
+                <label class="radio">
+                  <input type="radio" name="tipo" value="completo" [(ngModel)]="tipo" />
+                  <span>
+                    <b>Relatório completo da turma</b><br />
+                    <small class="muted"
+                      >Todos os alunos. Alimenta médias, gráficos e alertas.</small
+                    >
+                  </span>
+                </label>
+                <label class="radio" style="margin-top: 10px">
+                  <input type="radio" name="tipo" value="busca_ativa" [(ngModel)]="tipo" />
+                  <span>
+                    <b>Lista de busca ativa</b><br />
+                    <small class="muted"
+                      >Só alunos em alerta, período curto. Não mexe nas médias da turma.</small
+                    >
+                  </span>
+                </label>
 
-        <div class="numeros">
-          <span
-            ><strong>{{ p.linhas_validas }}</strong> linhas boas</span
-          >
-          <span [class.ruim]="p.erros.length > 0">
-            <strong>{{ p.erros.length }}</strong> com erro
-          </span>
-          <span
-            ><strong>{{ p.alunos_novos.length }}</strong> alunos novos</span
-          >
-          <span
-            ><strong>{{ p.alunos_conhecidos }}</strong> já cadastrados</span
-          >
-        </div>
+                <div class="drop" style="margin-top: 16px">
+                  <b>{{ arquivo() ? arquivo()!.name : 'Escolha a planilha' }}</b>
+                  <div class="toolbar">
+                    <label class="btn">
+                      <co-i nome="upload" tam="sm" />Escolher arquivo
+                      <input
+                        type="file"
+                        class="sr"
+                        (change)="escolher($event)"
+                        accept=".xlsx,.xlsm,.xls,.csv"
+                      />
+                    </label>
+                    <button
+                      class="btn primary"
+                      type="button"
+                      (click)="conferir()"
+                      [disabled]="!arquivo() || conferindo()"
+                    >
+                      {{ conferindo() ? 'Conferindo…' : 'Conferir antes de aplicar' }}
+                    </button>
+                  </div>
+                  <small class="muted"
+                    >O arquivo é lido para gerar os números e não fica guardado no app.</small
+                  >
+                </div>
+              </div>
+            </section>
 
-        @if (p.turmas_novas.length) {
-          <p class="ajuda">Turmas que serão criadas: {{ p.turmas_novas.join(', ') }}</p>
-        }
-
-        @if (Object.keys(p.faixas).length) {
-          <h3>Como a frequência vai ficar</h3>
-          <ul class="faixas">
-            @for (faixa of faixasOrdenadas(p.faixas); track faixa[0]) {
-              <li>
-                <span class="barra-faixa" [class]="'barra-faixa ' + faixa[0]"></span>
-                {{ nomeDaFaixa(faixa[0]) }}: <strong>{{ faixa[1] }}</strong>
-              </li>
+            @if (historico().length) {
+              <section class="panel">
+                <div class="panel-h">
+                  <div>
+                    <h2>Importações anteriores</h2>
+                    <p>A última aplicada pode ser desfeita.</p>
+                  </div>
+                </div>
+                <div class="panel-b">
+                  <ul class="vlist">
+                    @for (item of historico(); track item.id) {
+                      <li style="align-items: center">
+                        <co-i nome="upload" tam="sm" />
+                        <span style="flex: 1">
+                          {{ item.arquivo_nome }} · {{ item.linhas }} linhas<br />
+                          <small class="muted"
+                            >{{ item.situacao }} ·
+                            {{ quandoFoi(item.aplicada_em ?? item.criado_em) }}
+                            @if (item.criado_por) {
+                              · {{ item.criado_por.nome }}
+                            }
+                          </small>
+                        </span>
+                        @if (item.situacao === 'aplicada' && item.id === ultimaAplicada()) {
+                          <button class="btn sm" type="button" (click)="desfazer(item)">
+                            <co-i nome="reset" tam="sm" />Desfazer
+                          </button>
+                        }
+                      </li>
+                    }
+                  </ul>
+                </div>
+              </section>
             }
-          </ul>
-        }
+          } @else {
+            @let p = previa()!;
 
-        @if (p.alertas_que_surgem.length || p.alertas_que_somem.length) {
-          <h3>Alertas</h3>
-          <p class="ajuda">
-            Vão surgir: <strong>{{ p.alertas_que_surgem.length }}</strong> · Vão deixar de existir:
-            <strong>{{ p.alertas_que_somem.length }}</strong>
-          </p>
-          <ul class="mudancas">
-            @for (item of p.alertas_que_surgem.slice(0, 8); track $index) {
-              <li class="surge">+ {{ item.aluno }} — {{ item.tipo }}</li>
-            }
-            @for (item of p.alertas_que_somem.slice(0, 8); track $index) {
-              <li class="some">− {{ item.aluno }} — {{ item.tipo }}</li>
-            }
-          </ul>
-        }
-
-        @if (p.erros.length) {
-          <h3>Linhas com problema</h3>
-          <ul class="erros">
-            @for (linha of p.erros.slice(0, 10); track $index) {
-              <li>
-                Linha {{ linha.numero }} ({{ linha.aba }})
-                @if (linha.coluna) {
-                  , coluna {{ linha.coluna }}
-                }
-                : {{ linha.mensagem }}
-              </li>
-            }
-          </ul>
-          <p class="ajuda">Essas linhas ficam de fora; o resto é importado normalmente.</p>
-        }
-
-        <details class="mapeamento">
-          <summary>Colunas reconhecidas ({{ Object.keys(p.mapa).length }})</summary>
-          <p class="ajuda">Se o sistema errou alguma, corrija aqui e confira de novo.</p>
-          @for (campo of p.campos; track campo.chave) {
-            <div class="campo-do-mapa">
-              <label [attr.for]="'mapa-' + campo.chave">
-                {{ campo.rotulo }}
-                @if (obrigatorio(campo, p.tipo)) {
-                  <span class="obrigatorio">obrigatória</span>
-                }
-              </label>
-              <select
-                [attr.id]="'mapa-' + campo.chave"
-                [ngModel]="mapa()[campo.chave] ?? ''"
-                (ngModelChange)="mudarColuna(campo.chave, $event)"
-                [name]="'mapa-' + campo.chave"
+            <div class="okbox">
+              <co-i nome="check" tam="sm" />
+              <span
+                ><b>{{ p.linhas_validas }} linhas válidas</b> · {{ p.alunos_conhecidos }} alunos
+                atualizados ·
+                {{ p.alunos_novos.length }}
+                {{ p.alunos_novos.length === 1 ? 'aluno novo' : 'alunos novos' }} ·
+                {{ p.arquivo_nome }}, abas {{ p.abas.join(', ') }}</span
               >
-                <option value="">— não tem —</option>
-                @for (coluna of p.cabecalho; track coluna) {
-                  <option [value]="coluna">{{ coluna }}</option>
-                }
-              </select>
+            </div>
+
+            @if (p.aviso_de_dias_letivos) {
+              <div class="warnbox">
+                <co-i nome="alert" tam="sm" /><span>{{ p.aviso_de_dias_letivos }}</span>
+              </div>
+            }
+
+            @if (p.turmas_novas.length) {
+              <div class="info-strip">
+                <co-i nome="info" tam="sm" />
+                <span>Turmas que serão criadas: {{ p.turmas_novas.join(', ') }}</span>
+              </div>
+            }
+
+            @if (Object.keys(p.faixas).length) {
+              <section class="panel">
+                <div class="panel-h">
+                  <div>
+                    <h2>Como a frequência vai ficar</h2>
+                    <p>Prévia com os dados desta planilha.</p>
+                  </div>
+                </div>
+                <div class="panel-b">
+                  <div class="sb">
+                    <div class="sb-row">
+                      <span class="sb-t">Alunos</span>
+                      <span class="sb-bar">
+                        @for (faixa of faixasOrdenadas(p.faixas); track faixa[0]) {
+                          <span
+                            class="sb-seg"
+                            [class]="'sb-seg ' + corDaFaixa(faixa[0])"
+                            [style.flex]="faixa[1] + ' 1 0'"
+                            [title]="nomeDaFaixa(faixa[0]) + ': ' + faixa[1]"
+                            >{{ faixa[1] }}</span
+                          >
+                        }
+                      </span>
+                      <span class="sb-m num">{{ p.linhas_validas }}</span>
+                    </div>
+                  </div>
+                  <div class="legend">
+                    @for (faixa of faixasOrdenadas(p.faixas); track faixa[0]) {
+                      <span
+                        ><i class="sw" [class]="'sw ' + corDaFaixa(faixa[0])"></i
+                        >{{ nomeDaFaixa(faixa[0]) }}</span
+                      >
+                    }
+                  </div>
+                </div>
+              </section>
+            }
+
+            @if (p.alertas_que_surgem.length || p.alertas_que_somem.length) {
+              <div class="row2">
+                <section class="panel">
+                  <div class="panel-h">
+                    <div>
+                      <h2>Alertas novos ({{ p.alertas_que_surgem.length }})</h2>
+                    </div>
+                  </div>
+                  <div class="panel-b">
+                    @if (p.alertas_que_surgem.length) {
+                      <ul class="vlist">
+                        @for (item of p.alertas_que_surgem.slice(0, 8); track $index) {
+                          <li>
+                            <span class="st serious"><co-i nome="alert" />{{ item.tipo }}</span>
+                            <span>{{ item.aluno }}</span>
+                          </li>
+                        }
+                      </ul>
+                    } @else {
+                      <p class="muted" style="margin: 0">Nenhum alerta novo.</p>
+                    }
+                  </div>
+                </section>
+                <section class="panel">
+                  <div class="panel-h">
+                    <div>
+                      <h2>Alertas que deixam de existir ({{ p.alertas_que_somem.length }})</h2>
+                    </div>
+                  </div>
+                  <div class="panel-b">
+                    @if (p.alertas_que_somem.length) {
+                      <ul class="vlist">
+                        @for (item of p.alertas_que_somem.slice(0, 8); track $index) {
+                          <li>
+                            <span class="st good"><co-i nome="check" />{{ item.tipo }}</span>
+                            <span>{{ item.aluno }}</span>
+                          </li>
+                        }
+                      </ul>
+                    } @else {
+                      <p class="muted" style="margin: 0">Nenhum.</p>
+                    }
+                  </div>
+                </section>
+              </div>
+            }
+
+            @if (p.erros.length) {
+              <section class="panel">
+                <div class="panel-h">
+                  <div>
+                    <h2>{{ p.erros.length }} linhas com problema</h2>
+                    <p>Essas linhas ficam de fora; o resto é importado normalmente.</p>
+                  </div>
+                </div>
+                <div class="panel-b">
+                  <ul class="vlist">
+                    @for (linha of p.erros.slice(0, 10); track $index) {
+                      <li>
+                        <co-i nome="alert" tam="sm" />
+                        <span
+                          >{{ linha.aba }}, linha {{ linha.numero }}
+                          @if (linha.coluna) {
+                            , coluna {{ linha.coluna }}
+                          }
+                          : {{ linha.mensagem }}</span
+                        >
+                      </li>
+                    }
+                  </ul>
+                </div>
+              </section>
+            }
+
+            <section class="panel">
+              <div class="panel-h">
+                <div>
+                  <h2>Colunas reconhecidas</h2>
+                  <p>Se o Coordena errou alguma, corrija aqui e confira de novo.</p>
+                </div>
+              </div>
+              <div class="panel-b">
+                <div class="tbl-wrap">
+                  <table class="tbl map">
+                    <thead>
+                      <tr>
+                        <th>Campo do app</th>
+                        <th>Coluna da planilha</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (campo of p.campos; track campo.chave) {
+                        <tr>
+                          <td>
+                            <b>{{ campo.rotulo }}</b>
+                            <div class="req">
+                              {{ obrigatorio(campo, p.tipo) ? 'obrigatória' : 'opcional' }}
+                            </div>
+                          </td>
+                          <td>
+                            <label class="sr" [attr.for]="'mapa-' + campo.chave">{{
+                              campo.rotulo
+                            }}</label>
+                            <select
+                              [attr.id]="'mapa-' + campo.chave"
+                              [ngModel]="mapa()[campo.chave] ?? ''"
+                              (ngModelChange)="mudarColuna(campo.chave, $event)"
+                              [name]="'mapa-' + campo.chave"
+                            >
+                              <option value="">Não tem na planilha</option>
+                              @for (coluna of p.cabecalho; track coluna) {
+                                <option [value]="coluna">{{ coluna }}</option>
+                              }
+                            </select>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+                <div class="toolbar" style="margin-top: 12px">
+                  <button class="btn" type="button" (click)="conferir()">
+                    Conferir de novo com estas colunas
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <div class="toolbar">
+              <button class="btn" type="button" (click)="cancelar()">Cancelar</button>
+              <button
+                class="btn primary"
+                type="button"
+                (click)="aplicar()"
+                [disabled]="aplicando() || p.linhas_validas === 0"
+              >
+                <co-i nome="chart" tam="sm" />{{
+                  aplicando() ? 'Aplicando…' : 'Aplicar e ver os gráficos'
+                }}
+              </button>
             </div>
           }
-          <button type="button" class="secundario" (click)="conferir()">
-            Conferir de novo com estas colunas
-          </button>
-        </details>
-
-        <div class="acoes">
-          <button
-            type="button"
-            (click)="aplicar()"
-            [disabled]="aplicando() || p.linhas_validas === 0"
-          >
-            {{ aplicando() ? 'Aplicando…' : 'Aplicar ' + p.linhas_validas + ' linhas' }}
-          </button>
-          <button type="button" class="secundario" (click)="cancelar()">Cancelar</button>
         </div>
-      </section>
-    }
+      </div>
+    </section>
   `,
   styles: `
-    .topo {
-      display: flex;
-      align-items: center;
-      gap: 0.3rem;
-      margin-bottom: 0.75rem;
-    }
-
-    .voltar {
-      font-size: 1.6rem;
-      line-height: 1;
-      text-decoration: none;
-      color: var(--texto);
-    }
-
-    h1 {
-      font-size: 1.3rem;
-      margin: 0;
-    }
-
-    h3 {
-      margin: 1rem 0 0.4rem;
-    }
-
-    fieldset.tipos {
-      border: 0;
-      padding: 0;
-      margin: 0 0 1rem;
-    }
-
-    fieldset.tipos legend {
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: var(--texto-suave);
-      margin-bottom: 0.4rem;
-      padding: 0;
-    }
-
-    fieldset.tipos label {
-      display: flex;
-      gap: 0.6rem;
-      align-items: flex-start;
-      padding: 0.6rem;
-      margin-bottom: 0.4rem;
-      border: 1px solid var(--borda);
-      border-radius: var(--raio);
-      color: var(--texto);
-      font-weight: 400;
-      cursor: pointer;
-    }
-
-    fieldset.tipos input {
-      width: auto;
-      min-height: auto;
-      margin-top: 0.25rem;
-      accent-color: var(--primaria);
-    }
-
-    fieldset.tipos small {
-      display: block;
-      color: var(--texto-suave);
-      font-size: 0.8rem;
-    }
-
-    .area-de-envio {
-      display: grid;
-      place-items: center;
-      padding: 1.5rem 1rem;
-      margin-bottom: 1rem;
-      border: 2px dashed var(--borda);
-      border-radius: var(--raio);
-      cursor: pointer;
-      color: var(--texto-suave);
-      font-weight: 600;
-    }
-
-    .area-de-envio input {
-      display: none;
-    }
-
-    .numeros {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      margin: 0.75rem 0;
-      font-size: 0.9rem;
-    }
-
-    .numeros .ruim strong {
-      color: var(--alerta);
-    }
-
-    .faixas,
-    .mudancas,
-    .erros {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: grid;
-      gap: 0.25rem;
-      font-size: 0.88rem;
-    }
-
-    .faixas li {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-    }
-
-    .barra-faixa {
-      width: 12px;
-      height: 12px;
-      border-radius: 3px;
-      display: inline-block;
-    }
-
-    .barra-faixa.abaixo_de_50 {
-      background: var(--faixa-critica);
-    }
-    .barra-faixa.entre_50_e_75 {
-      background: var(--faixa-baixa);
-    }
-    .barra-faixa.entre_75_e_90 {
-      background: var(--faixa-atencao);
-    }
-    .barra-faixa.acima_de_90 {
-      background: var(--faixa-boa);
-    }
-    .barra-faixa.sem_dados {
-      background: var(--faixa-sem-dados);
-    }
-
-    .mudancas .surge {
-      color: var(--alerta);
-    }
-
-    .mudancas .some {
-      color: var(--sucesso);
-    }
-
-    .erros li {
-      color: var(--alerta);
-    }
-
-    .mapeamento {
-      margin: 1rem 0;
-      border-top: 1px solid var(--borda);
-      padding-top: 0.75rem;
-    }
-
-    .mapeamento summary {
-      cursor: pointer;
-      font-weight: 600;
-    }
-
-    .campo-do-mapa {
-      display: grid;
-      gap: 0.2rem;
-      margin-bottom: 0.5rem;
-    }
-
-    .obrigatorio {
-      font-size: 0.7rem;
-      color: var(--alerta);
-      font-weight: 700;
-      margin-left: 0.3rem;
-    }
-
-    .acoes {
-      display: flex;
-      gap: 0.6rem;
-      flex-wrap: wrap;
-      margin-top: 1rem;
-    }
-
-    .historico {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-    }
-
-    .historico p {
-      margin: 0;
-    }
-
-    .titulo-da-secao {
-      margin: 1.5rem 0 0.75rem;
+    :host {
+      display: contents;
     }
   `,
 })
@@ -434,6 +399,18 @@ export class Importar {
     return NOME_DA_FAIXA[faixa] ?? faixa;
   }
 
+  /** As cinco faixas do servidor nas três cores do painel. */
+  protected corDaFaixa(faixa: string): string {
+    if (faixa === 'abaixo_de_50' || faixa === 'entre_50_e_75') {
+      return 'critical';
+    }
+    return faixa === 'entre_75_e_90' ? 'serious' : 'ok';
+  }
+
+  protected quandoFoi(iso: string): string {
+    return quando(iso);
+  }
+
   protected faixasOrdenadas(faixas: Record<string, number>): [string, number][] {
     const ordem = ['abaixo_de_50', 'entre_50_e_75', 'entre_75_e_90', 'acima_de_90', 'sem_dados'];
     return ordem
@@ -460,10 +437,6 @@ export class Importar {
       }
       return novo;
     });
-  }
-
-  protected quando(iso: string): string {
-    return desdeQuando(iso);
   }
 
   protected async conferir(): Promise<void> {

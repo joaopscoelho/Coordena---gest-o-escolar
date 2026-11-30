@@ -3,162 +3,151 @@ import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 
 import { Api, ErroDeApi } from '../nucleo/api';
-import { desdeQuando } from '../nucleo/formato';
+import { corDoAvatar, iniciais, quando } from '../nucleo/formato';
+import { Icone } from '../ui/icone';
 import { NOME_DO_PERFIL, Perfil, Turma, UsuarioResumo } from '../nucleo/modelos';
 
 const PERFIS: Perfil[] = ['direcao', 'especialista', 'secretaria', 'professor'];
 
 @Component({
   selector: 'co-equipe',
-  imports: [FormsModule],
+  imports: [FormsModule, Icone],
   template: `
-    <h1>Equipe</h1>
-    <p class="ajuda">
-      Quem entra pela primeira vez fica aguardando: aqui você define o perfil e, para professores,
-      as turmas que a pessoa enxerga.
-    </p>
-
-    @if (erro()) {
-      <p class="aviso erro" role="alert">{{ erro() }}</p>
-    }
-    @if (sucesso()) {
-      <p class="aviso sucesso" role="status">{{ sucesso() }}</p>
-    }
-
-    <h2 class="titulo-da-secao">
-      Aguardando liberação
-      @if (pendentes().length) {
-        <span class="etiqueta atencao">{{ pendentes().length }}</span>
-      }
-    </h2>
-
-    @if (pendentes().length === 0) {
-      <p class="vazio">Ninguém na fila.</p>
-    } @else {
-      <ul class="lista">
-        @for (pessoa of pendentes(); track pessoa.id) {
-          <li class="cartao">
-            <h3>{{ pessoa.nome }}</h3>
-            <p class="detalhe">{{ pessoa.email }} · entrou {{ quando(pessoa.criado_em) }}</p>
-
-            <div class="campo">
-              <label [attr.for]="'perfil-' + pessoa.id">Perfil</label>
-              <select
-                [attr.id]="'perfil-' + pessoa.id"
-                [ngModel]="escolhas()[pessoa.id]?.perfil ?? 'professor'"
-                (ngModelChange)="definirPerfil(pessoa.id, $event)"
-                [name]="'perfil-' + pessoa.id"
-              >
-                @for (perfil of perfis; track perfil) {
-                  <option [value]="perfil">{{ nomeDoPerfil(perfil) }}</option>
-                }
-              </select>
-            </div>
-
-            @if ((escolhas()[pessoa.id]?.perfil ?? 'professor') === 'professor') {
-              <fieldset>
-                <legend>Turmas em que leciona</legend>
-                @if (turmas().length === 0) {
-                  <p class="ajuda">Cadastre as turmas antes de liberar professores.</p>
-                }
-                @for (turma of turmas(); track turma.id) {
-                  <label class="turma">
-                    <input
-                      type="checkbox"
-                      [checked]="estaMarcada(pessoa.id, turma.id)"
-                      (change)="alternarTurma(pessoa.id, turma.id)"
-                    />
-                    <span>{{ turma.nome_exibicao }}</span>
-                  </label>
-                }
-              </fieldset>
-            }
-
-            <div class="acoes">
-              <button type="button" (click)="liberar(pessoa)" [disabled]="salvando() === pessoa.id">
-                {{ salvando() === pessoa.id ? 'Liberando…' : 'Liberar acesso' }}
-              </button>
-              <button type="button" class="perigo" (click)="recusar(pessoa)">Desativar</button>
-            </div>
-          </li>
-        }
-      </ul>
-    }
-
-    <h2 class="titulo-da-secao">Quem já tem acesso</h2>
-    @if (ativos().length === 0) {
-      <p class="vazio">Ninguém liberado ainda.</p>
-    } @else {
-      <ul class="lista">
-        @for (pessoa of ativos(); track pessoa.id) {
-          <li class="cartao pessoa">
+    <section class="main">
+      <div class="page">
+        <div class="page-in" style="max-width: 900px">
+          <div class="page-head">
             <div>
-              <h3>{{ pessoa.nome }}</h3>
-              <p class="detalhe">
-                {{ nomeDoPerfil(pessoa.perfil) }}
-                @if (pessoa.atribuicoes.length) {
-                  · {{ nomesDasTurmas(pessoa) }}
-                }
+              <h1 class="view-title">Equipe</h1>
+              <p class="sub">
+                Quem entra pela primeira vez fica aguardando. Aqui você define o perfil e, para
+                professores, as turmas que a pessoa enxerga.
               </p>
-              <p class="detalhe">último acesso {{ quando(pessoa.ultimo_acesso_em) }}</p>
             </div>
-          </li>
-        }
-      </ul>
-    }
+          </div>
+
+          @if (erro()) {
+            <div class="warnbox" role="alert"><co-i nome="alert" tam="sm" />{{ erro() }}</div>
+          }
+          @if (sucesso()) {
+            <div class="okbox" role="status"><co-i nome="check" tam="sm" />{{ sucesso() }}</div>
+          }
+
+          <section class="panel">
+            <div class="panel-h">
+              <div>
+                <h2>Aguardando liberação</h2>
+                <p>O acesso só começa quando a direção define o perfil.</p>
+              </div>
+              @if (pendentes().length) {
+                <span class="st warning"
+                  ><co-i nome="alert" />{{ pendentes().length }} na fila</span
+                >
+              }
+            </div>
+            <div class="panel-b">
+              @if (pendentes().length === 0) {
+                <p class="muted" style="margin: 0">Ninguém na fila.</p>
+              } @else {
+                @for (pessoa of pendentes(); track pessoa.id) {
+                  <div class="panel" style="margin-bottom: 12px">
+                    <div class="panel-h">
+                      <div>
+                        <h2>{{ pessoa.nome }}</h2>
+                        <p>{{ pessoa.email }} · entrou {{ quando(pessoa.criado_em) }}</p>
+                      </div>
+                    </div>
+                    <div class="panel-b">
+                      <div class="field">
+                        <label [attr.for]="'perfil-' + pessoa.id">Perfil</label>
+                        <select
+                          [attr.id]="'perfil-' + pessoa.id"
+                          [ngModel]="escolhas()[pessoa.id]?.perfil ?? 'professor'"
+                          (ngModelChange)="definirPerfil(pessoa.id, $event)"
+                          [name]="'perfil-' + pessoa.id"
+                        >
+                          @for (perfil of perfis; track perfil) {
+                            <option [value]="perfil">{{ nomeDoPerfil(perfil) }}</option>
+                          }
+                        </select>
+                      </div>
+
+                      @if ((escolhas()[pessoa.id]?.perfil ?? 'professor') === 'professor') {
+                        <div class="field">
+                          <span class="lab">Turmas em que leciona</span>
+                          @if (turmas().length === 0) {
+                            <p class="muted small">
+                              Cadastre as turmas antes de liberar professores.
+                            </p>
+                          }
+                          @for (turma of turmas(); track turma.id) {
+                            <label class="check">
+                              <input
+                                type="checkbox"
+                                [checked]="estaMarcada(pessoa.id, turma.id)"
+                                (change)="alternarTurma(pessoa.id, turma.id)"
+                              />
+                              <span>{{ turma.nome_exibicao }}</span>
+                            </label>
+                          }
+                        </div>
+                      }
+
+                      <div class="toolbar" style="margin-top: 10px">
+                        <button
+                          class="btn primary"
+                          type="button"
+                          (click)="liberar(pessoa)"
+                          [disabled]="salvando() === pessoa.id"
+                        >
+                          <co-i nome="check" tam="sm" />{{
+                            salvando() === pessoa.id ? 'Liberando…' : 'Liberar acesso'
+                          }}
+                        </button>
+                        <button class="btn" type="button" (click)="recusar(pessoa)">
+                          Desativar
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                }
+              }
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-h">
+              <div><h2>Quem já tem acesso</h2></div>
+            </div>
+            @if (ativos().length === 0) {
+              <p class="empty-list">Ninguém liberado ainda.</p>
+            } @else {
+              @for (pessoa of ativos(); track pessoa.id) {
+                <div class="nrow">
+                  <span class="avatar sm" [attr.data-c]="cor(pessoa.nome)" aria-hidden="true">{{
+                    sigla(pessoa.nome)
+                  }}</span>
+                  <span>
+                    <b>{{ pessoa.nome }}</b>
+                    <small
+                      >{{ nomeDoPerfil(pessoa.perfil) }}
+                      @if (pessoa.atribuicoes.length) {
+                        · {{ nomesDasTurmas(pessoa) }}
+                      }
+                    </small>
+                  </span>
+                  <span class="when">último acesso {{ quando(pessoa.ultimo_acesso_em) }}</span>
+                </div>
+              }
+            }
+          </section>
+        </div>
+      </div>
+    </section>
   `,
   styles: `
-    .titulo-da-secao {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      margin: 1.5rem 0 0.75rem;
-    }
-
-    .detalhe {
-      margin: 0 0 0.2rem;
-      font-size: 0.82rem;
-      color: var(--texto-suave);
-    }
-
-    fieldset {
-      border: 1px solid var(--borda);
-      border-radius: var(--raio);
-      margin: 0 0 1rem;
-      padding: 0.6rem 0.9rem 0.9rem;
-    }
-
-    legend {
-      font-size: 0.8rem;
-      font-weight: 700;
-      color: var(--texto-suave);
-      padding-inline: 0.3rem;
-    }
-
-    label.turma {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      font-weight: 500;
-      color: var(--texto);
-      margin-bottom: 0.35rem;
-    }
-
-    label.turma input {
-      width: auto;
-      min-height: auto;
-      accent-color: var(--primaria);
-    }
-
-    .acoes {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.6rem;
-      margin-top: 0.5rem;
-    }
-
-    .pessoa h3 {
-      margin-bottom: 0.15rem;
+    :host {
+      display: contents;
     }
   `,
 })
@@ -198,7 +187,15 @@ export class Equipe {
   }
 
   protected quando(iso: string | null): string {
-    return desdeQuando(iso);
+    return iso ? quando(iso) : 'nunca';
+  }
+
+  protected sigla(nome: string): string {
+    return iniciais(nome);
+  }
+
+  protected cor(nome: string): number {
+    return corDoAvatar(nome);
   }
 
   protected nomesDasTurmas(pessoa: UsuarioResumo): string {

@@ -50,7 +50,7 @@ Um app web instalável no celular (PWA), com cara de aplicativo de mensagens, qu
 
 ## 5. Módulos e requisitos funcionais
 
-Legenda: ✅ implementado · ⏳ fase seguinte.
+Legenda: ✅ no ar · 🔒 depende da liberação do app no Google Workspace da SEE-MG.
 
 ### 5.1 Entrada e conta
 - ✅ RF01: Entrar com a conta Google institucional. Bloquear contas fora do domínio autorizado.
@@ -60,10 +60,10 @@ Legenda: ✅ implementado · ⏳ fase seguinte.
 ### 5.2 Conversas (mensageria própria)
 - ✅ RF04: Lista de conversas com busca, filtros (todas, não lidas, turmas, pessoas), fixadas e contagem de não lidas.
 - ✅ RF05: Tipos de conversa: canal de comunicados da direção (só a direção publica), grupos da equipe, grupo por turma (criado a partir da atribuição de aulas, sem alunos) e conversa individual.
-- ✅ RF06: Mensagens com texto, anexo do dispositivo e registro sobre aluno. *(o link de arquivo do Drive fica para a fase 4, junto da navegação no Drive)*
+- ✅ RF06: Mensagens com texto, anexo do dispositivo e registro sobre aluno. *(o link de arquivo do Drive depende da liberação do app no Google Workspace)*
 - ✅ RF07: Status enviado, entregue e lido; indicador de digitando, pelo WebSocket.
-- ⏳ RF08: Ao compartilhar arquivo do Drive, avisar quem da conversa não tem acesso e permitir dar acesso de leitura (se quem compartilha for editor).
-- ⏳ RF09: Pedido de acesso a arquivo, que chega a quem gerencia a pasta.
+- 🔒 RF08: Ao compartilhar arquivo do Drive, avisar quem da conversa não tem acesso e permitir dar acesso de leitura (se quem compartilha for editor).
+- 🔒 RF09: Pedido de acesso a arquivo, que chega a quem gerencia a pasta.
 
 ### 5.3 Comunicados
 - ✅ RF10: Comunicado com título, texto, prazo opcional e opção de pedir confirmação de leitura.
@@ -89,7 +89,7 @@ Legenda: ✅ implementado · ⏳ fase seguinte.
 - ✅ RF24: Eventos (reunião, prazo, avaliação, conselho de classe, evento da escola) com público e opção de avisar no canal de comunicados.
 - ✅ RF25: Contagem de dias letivos (ano, até hoje, restantes, por trimestre) e alerta se o ano ficar abaixo de 200.
 - ✅ RF26: Avisos automáticos de eventos dos próximos dias.
-- ⏳ RF27 (opcional): Sincronizar com o Google Agenda da escola.
+- 🔒 RF27 (opcional): Sincronizar com o Google Agenda da escola.
 
 ### 5.7 Importação de planilhas
 - ✅ RF28: Aceitar `.xlsx`, `.xls`, `.xlsm` e `.csv`; várias abas; linhas de título antes do cabeçalho.
@@ -103,11 +103,11 @@ Legenda: ✅ implementado · ⏳ fase seguinte.
 - ✅ RF34: Guardar só os campos necessários; não armazenar o arquivo original.
 
 ### 5.8 Arquivos (Drive da escola)
-- ⏳ RF35: Navegar no Drive compartilhado da escola com a conta de cada pessoa; o app só lista o que o Drive já permite.
-- ⏳ RF36: Busca, abrir no Drive, compartilhar em conversa, ver quem tem acesso.
+- 🔒 RF35: Navegar no Drive compartilhado da escola com a conta de cada pessoa; o app só lista o que o Drive já permite.
+- 🔒 RF36: Busca, abrir no Drive, compartilhar em conversa, ver quem tem acesso.
 
 ### 5.9 Avisos e notificações
-- ✅ RF37: Central de avisos: comunicados pendentes, mensagens e menções. *(alertas de turma entram na fase 2, pedidos de acesso na fase 4 e eventos na fase 3)*
+- ✅ RF37: Central de avisos: comunicados pendentes, mensagens e menções. *(pedidos de acesso a arquivo chegam quando o Drive estiver conectado)*
 - ✅ RF38: Notificação push; silenciar das 19h às 7h e nos fins de semana (exceto comunicado urgente). *(a preferência de resumo diário já é guardada; o envio do resumo depende de um agendador no servidor, que entra junto da implantação)*
 
 ## 6. Regras de negócio
@@ -254,4 +254,4 @@ Enquanto a liberação não vier, o desenvolvimento roda com um client ID própr
 
 > Resolvido: o nome do produto é **Coordena** (pergunta 7 da versão 1.0).
 
-As perguntas 1, 2 e 3 travam a fase 2 (importação). As 5 e 6 travam o piloto. A 4 muda a regra RN04 e dá para seguir com o comportamento atual até a resposta chegar.
+As perguntas 1, 2 e 3 afinam o importador de planilhas. As 5 e 6 travam o piloto. A 4 muda a regra RN04 e dá para seguir com o comportamento atual até a resposta chegar.

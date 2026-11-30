@@ -16,13 +16,7 @@ import { firstValueFrom } from 'rxjs';
 import { ambiente } from '../../ambiente/ambiente';
 import { Api, ErroDeApi } from '../nucleo/api';
 import { Avisos } from '../nucleo/avisos';
-import {
-  corDoAvatar,
-  horaCurta,
-  iniciais,
-  rotuloDoDia,
-  tamanhoDeArquivo,
-} from '../nucleo/formato';
+import { corDoAvatar, horaCurta, iniciais, rotuloDoDia, tamanhoDeArquivo } from '../nucleo/formato';
 import {
   AnexoCriado,
   Aluno,
@@ -63,11 +57,7 @@ const TIPO_DE_REGISTRO: Record<string, string> = {
   template: `
     <section class="main">
       <header class="chat-head">
-        <a
-          class="icon-btn chat-back"
-          routerLink="/conversas"
-          aria-label="Voltar para as conversas"
-        >
+        <a class="icon-btn chat-back" routerLink="/conversas" aria-label="Voltar para as conversas">
           <co-i nome="back" />
         </a>
         <span class="avatar sm grp" [attr.data-c]="corDaConversa()" aria-hidden="true">
@@ -108,17 +98,19 @@ const TIPO_DE_REGISTRO: Record<string, string> = {
 
         @for (mensagem of mensagens(); track mensagem.id; let i = $index) {
           @if (abreDia(i)) {
-            <div class="day-sep"><span>{{ rotuloDoDia(mensagem.criada_em) }}</span></div>
+            <div class="day-sep">
+              <span>{{ rotuloDoDia(mensagem.criada_em) }}</span>
+            </div>
           }
 
           @if (mensagem.tipo === 'sistema') {
-            <div class="sysmsg"><span>{{ mensagem.conteudo_json.texto }}</span></div>
+            <div class="sysmsg">
+              <span>{{ mensagem.conteudo_json.texto }}</span>
+            </div>
           } @else if (mensagem.tipo === 'alerta') {
             <div class="msg">
               <div class="bubble" style="max-width: min(600px, 94%)">
-                <div class="sender">
-                  Alertas de frequência<small>mensagem automática</small>
-                </div>
+                <div class="sender">Alertas de frequência<small>mensagem automática</small></div>
                 <div class="acard" style="padding: 4px 0 6px">
                   <co-i nome="alert" [extra]="'s-ico serious'" />
                   <div>
@@ -143,7 +135,9 @@ const TIPO_DE_REGISTRO: Record<string, string> = {
                 @if (mensagem.tipo === 'comunicado' && mensagem.comunicado) {
                   <div class="card-in">
                     <div class="ccard">
-                      <span class="eyebrow"><co-i nome="mega" tam="sm" />Comunicado da direção</span>
+                      <span class="eyebrow"
+                        ><co-i nome="mega" tam="sm" />Comunicado da direção</span
+                      >
                       <h3>{{ mensagem.comunicado.titulo }}</h3>
                       <p class="txt">{{ mensagem.conteudo_json.texto }}</p>
                       @if (mensagem.comunicado.prazo) {
@@ -172,8 +166,8 @@ const TIPO_DE_REGISTRO: Record<string, string> = {
                           >
                         } @else {
                           <span class="meter"
-                            >{{ confirmacoes(mensagem) }} de
-                            {{ totalDePessoas(mensagem) }} já confirmaram</span
+                            >{{ confirmacoes(mensagem) }} de {{ totalDePessoas(mensagem) }} já
+                            confirmaram</span
                           >
                           <button
                             class="btn sm primary"
@@ -198,7 +192,12 @@ const TIPO_DE_REGISTRO: Record<string, string> = {
                       </div>
                     </div>
                     <div class="fcard-foot">
-                      <a class="btn sm" [href]="urlDoAnexo(mensagem)" target="_blank" rel="noopener">
+                      <a
+                        class="btn sm"
+                        [href]="urlDoAnexo(mensagem)"
+                        target="_blank"
+                        rel="noopener"
+                      >
                         <co-i nome="ext" tam="sm" />Abrir
                       </a>
                     </div>
@@ -233,7 +232,11 @@ const TIPO_DE_REGISTRO: Record<string, string> = {
                 <span class="meta">
                   {{ hora(mensagem.criada_em) }}
                   @if (minha(mensagem)) {
-                    <span class="ticks" [class.read]="todosLeram(mensagem)" [title]="recibo(mensagem)">
+                    <span
+                      class="ticks"
+                      [class.read]="todosLeram(mensagem)"
+                      [title]="recibo(mensagem)"
+                    >
                       <co-i [nome]="todosLeram(mensagem) ? 'check2' : 'check'" tam="sm" />
                     </span>
                   }
@@ -331,7 +334,9 @@ const TIPO_DE_REGISTRO: Record<string, string> = {
                     <span class="avatar xs" [attr.data-c]="cor(pessoa.nome)" aria-hidden="true">{{
                       sigla(pessoa.nome)
                     }}</span>
-                    <span>{{ pessoa.nome }} <span class="muted">· {{ pessoa.email }}</span></span>
+                    <span
+                      >{{ pessoa.nome }} <span class="muted">· {{ pessoa.email }}</span></span
+                    >
                   </li>
                 }
               </ul>
@@ -385,8 +390,7 @@ const TIPO_DE_REGISTRO: Record<string, string> = {
             <button class="btn" type="button" (click)="leituras.set(null)">Fechar</button>
             @if ((leituras()?.faltam ?? []).length) {
               <button class="btn primary" type="button" (click)="lembrar()">
-                <co-i nome="bell" tam="sm" />Lembrar
-                {{ (leituras()?.faltam ?? []).length }} pessoas
+                <co-i nome="bell" tam="sm" />Lembrar {{ (leituras()?.faltam ?? []).length }} pessoas
               </button>
             }
           </div>
@@ -414,7 +418,13 @@ const TIPO_DE_REGISTRO: Record<string, string> = {
           <form class="dlg-b" (ngSubmit)="publicar()">
             <div class="field">
               <label for="com-titulo">Título</label>
-              <input id="com-titulo" type="text" name="comTitulo" maxlength="120" [(ngModel)]="comTitulo" />
+              <input
+                id="com-titulo"
+                type="text"
+                name="comTitulo"
+                maxlength="120"
+                [(ngModel)]="comTitulo"
+              />
             </div>
             <div class="field">
               <label for="com-texto">Texto</label>
@@ -674,7 +684,10 @@ export class Conversa implements AfterViewChecked {
     if (!atual || !anterior) {
       return false;
     }
-    if (['sistema', 'alerta'].includes(atual.tipo) || ['sistema', 'alerta'].includes(anterior.tipo)) {
+    if (
+      ['sistema', 'alerta'].includes(atual.tipo) ||
+      ['sistema', 'alerta'].includes(anterior.tipo)
+    ) {
       return false;
     }
     if (anterior.autor?.id !== atual.autor?.id) {
@@ -734,7 +747,9 @@ export class Conversa implements AfterViewChecked {
   }
 
   protected todosLeram(mensagem: Mensagem): boolean {
-    return (mensagem.lidas ?? 0) >= (mensagem.destinatarios ?? 0) && (mensagem.destinatarios ?? 0) > 0;
+    return (
+      (mensagem.lidas ?? 0) >= (mensagem.destinatarios ?? 0) && (mensagem.destinatarios ?? 0) > 0
+    );
   }
 
   protected recibo(mensagem: Mensagem): string {

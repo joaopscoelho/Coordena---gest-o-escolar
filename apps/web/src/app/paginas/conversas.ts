@@ -20,7 +20,10 @@ const FILTROS: { valor: Filtro; rotulo: string }[] = [
 ];
 
 /** Ícone e cor do avatar de cada tipo de conversa, como no desenho aprovado. */
-const AVATAR_DO_TIPO: Record<Exclude<TipoConversa, 'individual'>, { icone: string; cor: number }> = {
+const AVATAR_DO_TIPO: Record<
+  Exclude<TipoConversa, 'individual'>,
+  { icone: string; cor: number }
+> = {
   canal: { icone: 'mega', cor: 1 },
   grupo: { icone: 'users', cor: 3 },
   turma: { icone: 'book', cor: 5 },
@@ -94,16 +97,25 @@ const AVATAR_DO_TIPO: Record<Exclude<TipoConversa, 'individual'>, { icone: strin
                 [routerLink]="['/conversas', conversa.id]"
                 routerLinkActive="ativo"
               >
-                <span class="avatar" [class.grp]="conversa.tipo !== 'individual'" [attr.data-c]="cor(conversa)" aria-hidden="true">
+                <span
+                  class="avatar"
+                  [class.grp]="conversa.tipo !== 'individual'"
+                  [attr.data-c]="cor(conversa)"
+                  aria-hidden="true"
+                >
                   @if (conversa.tipo === 'individual') {
                     {{ iniciais(conversa.titulo) }}
                   } @else {
                     <co-i [nome]="icone(conversa)" />
                   }
                 </span>
-                <span class="conv-name"><span>{{ conversa.titulo }}</span></span>
+                <span class="conv-name"
+                  ><span>{{ conversa.titulo }}</span></span
+                >
                 <span class="conv-time">{{ quando(conversa.ultima_mensagem_em) }}</span>
-                <span class="conv-prev"><span>{{ resumo(conversa) }}</span></span>
+                <span class="conv-prev"
+                  ><span>{{ resumo(conversa) }}</span></span
+                >
                 <span class="conv-side">
                   <span class="pin" title="Fixada"><co-i nome="pin" tam="sm" /></span>
                   @if (conversa.nao_lidas > 0) {
@@ -124,16 +136,25 @@ const AVATAR_DO_TIPO: Record<Exclude<TipoConversa, 'individual'>, { icone: strin
                 [routerLink]="['/conversas', conversa.id]"
                 routerLinkActive="ativo"
               >
-                <span class="avatar" [class.grp]="conversa.tipo !== 'individual'" [attr.data-c]="cor(conversa)" aria-hidden="true">
+                <span
+                  class="avatar"
+                  [class.grp]="conversa.tipo !== 'individual'"
+                  [attr.data-c]="cor(conversa)"
+                  aria-hidden="true"
+                >
                   @if (conversa.tipo === 'individual') {
                     {{ iniciais(conversa.titulo) }}
                   } @else {
                     <co-i [nome]="icone(conversa)" />
                   }
                 </span>
-                <span class="conv-name"><span>{{ conversa.titulo }}</span></span>
+                <span class="conv-name"
+                  ><span>{{ conversa.titulo }}</span></span
+                >
                 <span class="conv-time">{{ quando(conversa.ultima_mensagem_em) }}</span>
-                <span class="conv-prev"><span>{{ resumo(conversa) }}</span></span>
+                <span class="conv-prev"
+                  ><span>{{ resumo(conversa) }}</span></span
+                >
                 <span class="conv-side">
                   @if (conversa.silenciada) {
                     <span class="pin" title="Silenciada"><co-i nome="moon" tam="sm" /></span>
@@ -169,8 +190,15 @@ const AVATAR_DO_TIPO: Record<Exclude<TipoConversa, 'individual'>, { icone: strin
           <div class="dlg-b">
             @if (podeCriarGrupo()) {
               <div class="field">
-                <label for="nome-do-grupo">Nome do grupo (deixe vazio para conversa individual)</label>
-                <input id="nome-do-grupo" type="text" name="nomeDoGrupo" [(ngModel)]="nomeDoGrupo" />
+                <label for="nome-do-grupo"
+                  >Nome do grupo (deixe vazio para conversa individual)</label
+                >
+                <input
+                  id="nome-do-grupo"
+                  type="text"
+                  name="nomeDoGrupo"
+                  [(ngModel)]="nomeDoGrupo"
+                />
               </div>
             }
             <div class="field">
@@ -182,9 +210,12 @@ const AVATAR_DO_TIPO: Record<Exclude<TipoConversa, 'individual'>, { icone: strin
                     [attr.aria-pressed]="escolhidos().includes(pessoa.id)"
                     (click)="alternar(pessoa.id)"
                   >
-                    <span class="avatar sm" [attr.data-c]="corDoNome(pessoa.nome)" aria-hidden="true">{{
-                      iniciais(pessoa.nome)
-                    }}</span>
+                    <span
+                      class="avatar sm"
+                      [attr.data-c]="corDoNome(pessoa.nome)"
+                      aria-hidden="true"
+                      >{{ iniciais(pessoa.nome) }}</span
+                    >
                     <span class="lbl2">
                       <b>{{ pessoa.nome }}</b>
                       <small class="muted">{{ pessoa.email }}</small>

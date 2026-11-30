@@ -5,140 +5,144 @@ import { firstValueFrom } from 'rxjs';
 import { Api, ErroDeApi } from '../nucleo/api';
 import { Aluno, Turma } from '../nucleo/modelos';
 import { Sessao } from '../nucleo/sessao';
+import { Icone } from '../ui/icone';
 
 @Component({
   selector: 'co-turmas',
-  imports: [FormsModule],
+  imports: [FormsModule, Icone],
   template: `
-    <h1>Turmas</h1>
-    <p class="ajuda">
-      @if (podeGerir()) {
-        Cole o código da turma como ele vem da planilha; o sistema separa série, etapa e código.
-      } @else {
-        Estas são as turmas em que você leciona.
-      }
-    </p>
-
-    @if (erro()) {
-      <p class="aviso erro" role="alert">{{ erro() }}</p>
-    }
-    @if (sucesso()) {
-      <p class="aviso sucesso" role="status">{{ sucesso() }}</p>
-    }
-
-    @if (podeGerir()) {
-      <form class="cartao" (ngSubmit)="cadastrar()">
-        <div class="campo">
-          <label for="codigo">Turma</label>
-          <input
-            id="codigo"
-            name="codigo"
-            [(ngModel)]="codigo"
-            placeholder="1º EM REG 5 - 2079510"
-            autocomplete="off"
-          />
-          <p class="ajuda">O número depois do traço é o código da turma na SEE-MG.</p>
-        </div>
-        <button type="submit" [disabled]="salvando() || !codigo().trim()">
-          {{ salvando() ? 'Cadastrando…' : 'Cadastrar turma' }}
-        </button>
-      </form>
-    }
-
-    @if (carregando()) {
-      <p class="vazio">Carregando as turmas…</p>
-    } @else if (turmas().length === 0) {
-      <p class="vazio">Nenhuma turma cadastrada ainda.</p>
-    } @else {
-      <ul class="lista">
-        @for (turma of turmas(); track turma.id) {
-          <li class="cartao turma">
+    <section class="main">
+      <div class="page">
+        <div class="page-in" style="max-width: 900px">
+          <div class="page-head">
             <div>
-              <h3>{{ turma.nome_exibicao }}</h3>
-              <p class="detalhe">
-                código {{ turma.codigo_externo }} · {{ turma.ano_letivo }}
-                @if (turma.total_de_alunos !== null) {
-                  · {{ turma.total_de_alunos }} aluno(s)
+              <h1 class="view-title">Turmas</h1>
+              <p class="sub">
+                @if (podeGerir()) {
+                  Cole o código da turma como ele vem da planilha; o Coordena separa série, etapa e
+                  código.
+                } @else {
+                  Estas são as turmas em que você leciona.
                 }
               </p>
             </div>
-            <button type="button" class="discreto" (click)="alternarAlunos(turma)">
-              {{ turmaAberta() === turma.id ? 'Fechar' : 'Ver alunos' }}
-            </button>
+          </div>
 
-            @if (turmaAberta() === turma.id) {
-              <div class="alunos">
-                @if (alunos().length === 0) {
-                  <p class="ajuda">
-                    Nenhum aluno nesta turma. Na fase 2 eles entram pela planilha de frequência.
-                  </p>
-                } @else {
-                  <ul>
-                    @for (aluno of alunos(); track aluno.id) {
-                      <li>
-                        <span>{{ aluno.nome }}</span>
-                        <span class="matricula">{{ aluno.matricula }}</span>
-                        @if (aluno.participa_pe_de_meia) {
-                          <span class="etiqueta">Pé-de-Meia</span>
-                        }
-                      </li>
-                    }
-                  </ul>
-                }
+          @if (erro()) {
+            <div class="warnbox" role="alert"><co-i nome="alert" tam="sm" />{{ erro() }}</div>
+          }
+          @if (sucesso()) {
+            <div class="okbox" role="status"><co-i nome="check" tam="sm" />{{ sucesso() }}</div>
+          }
+
+          @if (podeGerir()) {
+            <section class="panel">
+              <div class="panel-h">
+                <div>
+                  <h2>Cadastrar turma</h2>
+                  <p>O número depois do traço é o código da turma na SEE-MG.</p>
+                </div>
               </div>
+              <form class="panel-b" (ngSubmit)="cadastrar()">
+                <div class="field">
+                  <label for="codigo">Turma</label>
+                  <input
+                    id="codigo"
+                    type="text"
+                    name="codigo"
+                    [(ngModel)]="codigo"
+                    placeholder="1º EM REG 5 - 2079510"
+                    autocomplete="off"
+                  />
+                </div>
+                <div class="toolbar" style="margin-top: 10px">
+                  <button
+                    class="btn primary"
+                    type="submit"
+                    [disabled]="salvando() || !codigo().trim()"
+                  >
+                    <co-i nome="plus" tam="sm" />{{
+                      salvando() ? 'Cadastrando…' : 'Cadastrar turma'
+                    }}
+                  </button>
+                </div>
+              </form>
+            </section>
+          }
+
+          <section class="panel">
+            <div class="panel-h">
+              <div><h2>Turmas da escola</h2></div>
+            </div>
+            @if (carregando()) {
+              <p class="empty-list">Carregando as turmas…</p>
+            } @else if (turmas().length === 0) {
+              <p class="empty-list">Nenhuma turma cadastrada ainda.</p>
+            } @else {
+              @for (turma of turmas(); track turma.id) {
+                <button class="drow" type="button" (click)="alternarAlunos(turma)">
+                  <span class="avatar sm grp" data-c="5" aria-hidden="true"
+                    ><co-i nome="book"
+                  /></span>
+                  <span class="dn">
+                    <b>{{ turma.nome_exibicao }}</b>
+                    <small
+                      >código {{ turma.codigo_externo }} · {{ turma.ano_letivo }}
+                      @if (turma.total_de_alunos !== null) {
+                        · {{ turma.total_de_alunos }} alunos
+                      }
+                    </small>
+                  </span>
+                  <span class="role">{{
+                    turmaAberta() === turma.id ? 'Fechar' : 'Ver alunos'
+                  }}</span>
+                </button>
+                @if (turmaAberta() === turma.id) {
+                  <div class="panel-b">
+                    @if (alunos().length === 0) {
+                      <p class="muted" style="margin: 0">
+                        Nenhum aluno nesta turma. Os alunos entram pela planilha de frequência.
+                      </p>
+                    } @else {
+                      <div class="tbl-wrap">
+                        <table class="tbl">
+                          <thead>
+                            <tr>
+                              <th>Aluno</th>
+                              <th>Matrícula</th>
+                              <th>Pé-de-Meia</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (aluno of alunos(); track aluno.id) {
+                              <tr>
+                                <td>{{ aluno.nome }}</td>
+                                <td class="num">{{ aluno.matricula }}</td>
+                                <td>
+                                  @if (aluno.participa_pe_de_meia) {
+                                    <span class="st info"><co-i nome="check" />Participa</span>
+                                  } @else {
+                                    <span class="muted">—</span>
+                                  }
+                                </td>
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                      </div>
+                    }
+                  </div>
+                }
+              }
             }
-          </li>
-        }
-      </ul>
-    }
+          </section>
+        </div>
+      </div>
+    </section>
   `,
   styles: `
-    form {
-      margin-bottom: 1.25rem;
-    }
-
-    .turma {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      align-items: center;
-      gap: 0.5rem 1rem;
-    }
-
-    .turma h3 {
-      margin: 0;
-    }
-
-    .detalhe {
-      margin: 0;
-      font-size: 0.82rem;
-      color: var(--texto-suave);
-    }
-
-    .alunos {
-      grid-column: 1 / -1;
-      border-top: 1px solid var(--borda);
-      padding-top: 0.75rem;
-    }
-
-    .alunos ul {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: grid;
-      gap: 0.4rem;
-    }
-
-    .alunos li {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      font-size: 0.92rem;
-    }
-
-    .matricula {
-      color: var(--texto-suave);
-      font-size: 0.8rem;
-      margin-left: auto;
+    :host {
+      display: contents;
     }
   `,
 })

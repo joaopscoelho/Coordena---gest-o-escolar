@@ -17,8 +17,18 @@ import { Icone } from '../ui/icone';
 
 const DIAS_DA_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const MESES = [
-  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
-  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
 ];
 const SEMANA_LONGA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 
@@ -56,9 +66,7 @@ interface Celula {
             <div>
               <h1 class="view-title">Calendário</h1>
               <p class="sub">
-                <span class="scope"
-                  ><co-i nome="cal" tam="sm" />Ano letivo {{ ano() }}</span
-                >
+                <span class="scope"><co-i nome="cal" tam="sm" />Ano letivo {{ ano() }}</span>
                 @if (calendario(); as c) {
                   <span>De {{ dataCurta(c.inicio) }} a {{ dataCurta(c.fim) }}</span>
                 }
@@ -66,7 +74,13 @@ interface Celula {
             </div>
             <div class="toolbar">
               <label class="sr" for="escolha-do-ano">Ano</label>
-              <select class="select" id="escolha-do-ano" name="ano" [ngModel]="ano()" (ngModelChange)="trocarAno($event)">
+              <select
+                class="select"
+                id="escolha-do-ano"
+                name="ano"
+                [ngModel]="ano()"
+                (ngModelChange)="trocarAno($event)"
+              >
                 @for (a of anos; track a) {
                   <option [ngValue]="a">{{ a }}</option>
                 }
@@ -99,7 +113,10 @@ interface Celula {
             <div class="cal-stats panel">
               <span
                 ><b class="num">{{ calendario()?.dias_letivos }}</b> dias letivos no ano
-                <span class="st" [class]="'st ' + (calendario()?.fecha_o_minimo ? 'good' : 'critical')">
+                <span
+                  class="st"
+                  [class]="'st ' + (calendario()?.fecha_o_minimo ? 'good' : 'critical')"
+                >
                   <co-i [nome]="calendario()?.fecha_o_minimo ? 'check' : 'alertc'" />
                   {{
                     calendario()?.fecha_o_minimo
@@ -176,9 +193,12 @@ interface Celula {
                         }
                         <span class="pills">
                           @for (evento of celula.eventos.slice(0, 2); track evento.id) {
-                            <span class="pill" [class]="'pill ' + cor(evento.tipo)" [title]="evento.titulo">{{
-                              evento.titulo
-                            }}</span>
+                            <span
+                              class="pill"
+                              [class]="'pill ' + cor(evento.tipo)"
+                              [title]="evento.titulo"
+                              >{{ evento.titulo }}</span
+                            >
                           }
                           @if (celula.eventos.length > 2) {
                             <span class="more">+{{ celula.eventos.length - 2 }}</span>
@@ -213,17 +233,22 @@ interface Celula {
                       <ul class="vlist">
                         @for (evento of eventosDoDia(); track evento.id) {
                           <li style="align-items: flex-start">
-                            <i class="sw2" [class]="'sw2 ' + cor(evento.tipo)" style="margin-top: 6px"></i>
+                            <i
+                              class="sw2"
+                              [class]="'sw2 ' + cor(evento.tipo)"
+                              style="margin-top: 6px"
+                            ></i>
                             <span style="flex: 1">
                               <b>{{ evento.titulo }}</b><br />
                               <small class="muted"
-                                >{{ nomeDoTipoDeEvento(evento.tipo)
-                                }}@if (evento.hora) {
+                                >{{ nomeDoTipoDeEvento(evento.tipo) }}
+                                @if (evento.hora) {
                                   · {{ evento.hora }}
-                                }@if (evento.fim !== evento.inicio) {
+                                }
+                                @if (evento.fim !== evento.inicio) {
                                   · até {{ dataCurta(evento.fim) }}
-                                }</small
-                              >
+                                }
+                              </small>
                             </span>
                             @if (podeGerir()) {
                               <button
@@ -278,8 +303,8 @@ interface Celula {
                               >{{ evento.hora ?? '' }}
                               @if (evento.fim !== evento.inicio) {
                                 até {{ dataCurta(evento.fim) }}
-                              }</span
-                            >
+                              }
+                            </span>
                           </span>
                         </button>
                       </li>
@@ -310,14 +335,25 @@ interface Celula {
               <h2>Novo evento no calendário</h2>
               <p>Aparece para toda a equipe.</p>
             </div>
-            <button class="icon-btn" type="button" aria-label="Fechar" (click)="novoEvento.set(false)">
+            <button
+              class="icon-btn"
+              type="button"
+              aria-label="Fechar"
+              (click)="novoEvento.set(false)"
+            >
               <co-i nome="x" />
             </button>
           </div>
           <form class="dlg-b" (ngSubmit)="salvarEvento()">
             <div class="field">
               <label for="ev-titulo">Título</label>
-              <input id="ev-titulo" type="text" name="evTitulo" maxlength="120" [(ngModel)]="tituloDoEvento" />
+              <input
+                id="ev-titulo"
+                type="text"
+                name="evTitulo"
+                maxlength="120"
+                [(ngModel)]="tituloDoEvento"
+              />
             </div>
             <div class="row2">
               <div class="field">
@@ -326,7 +362,13 @@ interface Celula {
               </div>
               <div class="field">
                 <label for="ev-hora">Horário (opcional)</label>
-                <input id="ev-hora" type="text" name="evHora" maxlength="40" [(ngModel)]="horaDoEvento" />
+                <input
+                  id="ev-hora"
+                  type="text"
+                  name="evHora"
+                  maxlength="40"
+                  [(ngModel)]="horaDoEvento"
+                />
               </div>
             </div>
             <div class="field">
@@ -372,7 +414,13 @@ interface Celula {
           <form class="dlg-b" (ngSubmit)="salvarDia()">
             <div class="field">
               <label for="dia-nome">O que é</label>
-              <input id="dia-nome" type="text" name="diaNome" maxlength="120" [(ngModel)]="nomeDoDia" />
+              <input
+                id="dia-nome"
+                type="text"
+                name="diaNome"
+                maxlength="120"
+                [(ngModel)]="nomeDoDia"
+              />
             </div>
             <div class="row2">
               <div class="field">
@@ -421,10 +469,19 @@ export class CalendarioPagina {
   protected readonly DIAS_DA_SEMANA = DIAS_DA_SEMANA;
   protected readonly MESES = MESES;
   protected readonly tiposDeDia: TipoDeDia[] = [
-    'feriado', 'recesso', 'sem_aula', 'ponto_facultativo', 'sabado_letivo',
+    'feriado',
+    'recesso',
+    'sem_aula',
+    'ponto_facultativo',
+    'sabado_letivo',
   ];
   protected readonly tiposDeEvento: TipoDeEvento[] = [
-    'reuniao', 'prazo', 'avaliacao', 'conselho_de_classe', 'evento_da_escola', 'outro',
+    'reuniao',
+    'prazo',
+    'avaliacao',
+    'conselho_de_classe',
+    'evento_da_escola',
+    'outro',
   ];
   protected readonly anos = [2026, 2027, 2028];
 
@@ -503,8 +560,16 @@ export class CalendarioPagina {
 
   private celulaVazia(i: number): Celula {
     return {
-      iso: `vazia-${i}`, dia: 0, vazia: true, letivo: false, fimDeSemana: false,
-      sabadoLetivo: false, tipoNaoLetivo: '', nomeNaoLetivo: '', hoje: false, eventos: [],
+      iso: `vazia-${i}`,
+      dia: 0,
+      vazia: true,
+      letivo: false,
+      fimDeSemana: false,
+      sabadoLetivo: false,
+      tipoNaoLetivo: '',
+      nomeNaoLetivo: '',
+      hoje: false,
+      eventos: [],
     };
   }
 

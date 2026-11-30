@@ -69,7 +69,7 @@ export const NOME_DO_PERFIL: Record<Perfil, string> = {
   pendente: 'Aguardando liberação',
 };
 
-// --------------------------------------------------------------- fase 1
+// ------------------------------------------- conversas, comunicados e avisos
 export type TipoConversa = 'canal' | 'grupo' | 'turma' | 'individual';
 
 export type TipoMensagem =
@@ -193,7 +193,7 @@ export const NOME_DO_TIPO_DE_CONVERSA: Record<TipoConversa, string> = {
   individual: 'Conversa',
 };
 
-// --------------------------------------------------------------- fase 2
+// ----------------------------- frequência, importação de planilha e busca ativa
 export type TipoAlerta =
   'reprovacao_por_falta' | 'conselho_tutelar' | 'busca_ativa' | 'pe_de_meia' | 'media';
 
@@ -399,7 +399,7 @@ export const NOME_DO_RESULTADO: Record<ResultadoBuscaAtiva, string> = {
   outro: 'Outro',
 };
 
-// --------------------------------------------------------------- fase 3
+// -------------------------- calendário letivo e faltas justificadas por lei
 export type TipoDeDia = 'feriado' | 'recesso' | 'sem_aula' | 'ponto_facultativo' | 'sabado_letivo';
 
 export type TipoDeEvento =

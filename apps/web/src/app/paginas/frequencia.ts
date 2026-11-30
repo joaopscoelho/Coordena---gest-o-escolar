@@ -5,12 +5,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { Api, ErroDeApi } from '../nucleo/api';
 import { faixaDeFrequencia, porcentagem, quando } from '../nucleo/formato';
-import {
-  AlunoNaFrequencia,
-  ResumoDaFrequencia,
-  TipoAlerta,
-  Turma,
-} from '../nucleo/modelos';
+import { AlunoNaFrequencia, ResumoDaFrequencia, TipoAlerta, Turma } from '../nucleo/modelos';
 import { Sessao } from '../nucleo/sessao';
 import { Icone } from '../ui/icone';
 
@@ -108,8 +103,8 @@ interface Ponto {
               <span class="k-l"><co-i nome="chart" tam="sm" />Frequência média no ano</span>
               <span class="k-v num">{{ media() }}</span>
               <span class="k-n"
-                >{{ resumo()?.total_de_alunos ?? 0 }} alunos ·
-                {{ resumo()?.com_dados ?? 0 }} com dados</span
+                >{{ resumo()?.total_de_alunos ?? 0 }} alunos · {{ resumo()?.com_dados ?? 0 }} com
+                dados</span
               >
             </div>
             @for (k of indicadores(); track k.tipo) {
@@ -311,7 +306,12 @@ interface Ponto {
                           (keydown.enter)="abrirFicha(ponto.id)"
                         >
                           <title>{{ ponto.rotulo }}</title>
-                          <circle [attr.cx]="ponto.cx" [attr.cy]="ponto.cy" r="12" fill="transparent" />
+                          <circle
+                            [attr.cx]="ponto.cx"
+                            [attr.cy]="ponto.cy"
+                            r="12"
+                            fill="transparent"
+                          />
                           <circle
                             class="dm"
                             [class]="'dm ' + ponto.faixa"
@@ -325,7 +325,9 @@ interface Ponto {
                   </svg>
                 </div>
                 <div class="legend" aria-label="Legenda">
-                  <span><i class="sw critical"></i>Abaixo de 75%: risco de reprovação por falta</span>
+                  <span
+                    ><i class="sw critical"></i>Abaixo de 75%: risco de reprovação por falta</span
+                  >
                   <span><i class="sw serious"></i>De 75% a 90%</span>
                   <span><i class="sw ok"></i>Acima de 90%</span>
                 </div>
@@ -374,7 +376,12 @@ interface Ponto {
                     </thead>
                     <tbody>
                       @for (item of alunos(); track item.aluno.id) {
-                        <tr class="click" tabindex="0" (click)="abrirFicha(item.aluno.id)" (keydown.enter)="abrirFicha(item.aluno.id)">
+                        <tr
+                          class="click"
+                          tabindex="0"
+                          (click)="abrirFicha(item.aluno.id)"
+                          (keydown.enter)="abrirFicha(item.aluno.id)"
+                        >
                           <td class="stu">
                             <b>{{ item.aluno.nome }}</b>
                             <small
@@ -397,9 +404,13 @@ interface Ponto {
                             </span>
                           </td>
                           <td class="r num stk">
-                            {{ item.retrato?.faltas ?? '—' }}/{{ item.retrato?.dias_letivos ?? '—' }}
+                            {{ item.retrato?.faltas ?? '—' }}/{{
+                              item.retrato?.dias_letivos ?? '—'
+                            }}
                             @if (item.retrato?.faltas_justificadas_importadas) {
-                              <small>{{ item.retrato?.faltas_justificadas_importadas }} justif.</small>
+                              <small
+                                >{{ item.retrato?.faltas_justificadas_importadas }} justif.</small
+                              >
                             }
                           </td>
                           <td class="r num">{{ item.retrato?.faltas_seguidas ?? 0 }}</td>
@@ -429,8 +440,7 @@ interface Ponto {
                         <span class="muted">{{ item.aluno.turma?.nome_exibicao }}</span>
                       </span>
                       <span class="muted num" style="font-size: 13px">
-                        Frequência {{ percentual(item) }} ·
-                        {{ item.retrato?.faltas ?? 0 }} faltas
+                        Frequência {{ percentual(item) }} · {{ item.retrato?.faltas ?? 0 }} faltas
                       </span>
                       <span class="st-list">
                         @for (alerta of item.alertas; track alerta.tipo) {
@@ -484,7 +494,9 @@ interface Ponto {
                 </li>
                 <li>
                   <span class="st info"><co-i nome="note" />Falta justificada</span>
-                  <span>Atestado e outros documentos justificam, mas a falta continua contando.</span>
+                  <span
+                    >Atestado e outros documentos justificam, mas a falta continua contando.</span
+                  >
                   <p>
                     Saem da conta só as faltas compensadas ou abonadas previstas em lei: exercícios
                     domiciliares (Decreto-Lei 1.044/1969), gestante (Lei 6.202/1975), guarda

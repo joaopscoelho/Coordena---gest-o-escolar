@@ -1,56 +1,47 @@
 import { Component, inject } from '@angular/core';
 
 import { Sessao } from '../nucleo/sessao';
+import { Icone } from '../ui/icone';
 
 @Component({
   selector: 'co-pendente',
+  imports: [Icone],
   template: `
-    <main>
-      <div class="cartao">
-        <span class="relogio" aria-hidden="true">◷</span>
-        <h1>Falta só a liberação</h1>
-        <p>
-          Olá, {{ sessao.primeiroNome() }}. A sua conta já está no sistema, e a direção precisa
-          definir o seu perfil e as suas turmas antes de liberar o acesso.
-        </p>
-        <p class="ajuda">
-          Entrando com <strong>{{ sessao.usuario()?.email }}</strong>
-        </p>
-        <div class="acoes">
-          <button type="button" (click)="verificar()" [disabled]="sessao.carregando()">
-            Já liberaram, verificar
-          </button>
-          <button type="button" class="secundario" (click)="sessao.sair()">Sair</button>
+    <header class="pbar">
+      <span class="brand">
+        <svg aria-hidden="true"><use href="#logo" /></svg>
+        <span class="brand-name">Coordena</span>
+      </span>
+    </header>
+
+    <section class="login">
+      <div class="login-in" style="grid-template-columns: minmax(0, 1fr)">
+        <div style="max-width: 56ch">
+          <span class="scope"><co-i nome="lock" tam="sm" />Acesso aguardando liberação</span>
+          <h1>Falta só a <em>liberação</em>.</h1>
+          <p class="lede">
+            Olá, {{ sessao.primeiroNome() }}. A sua conta já está no sistema. A direção define o seu
+            perfil e as suas turmas antes de liberar o acesso.
+          </p>
+          <p class="fine">Entrando com {{ sessao.usuario()?.email }}</p>
+          <div class="toolbar" style="margin-top: 16px">
+            <button
+              class="btn primary"
+              type="button"
+              (click)="verificar()"
+              [disabled]="sessao.carregando()"
+            >
+              <co-i nome="reset" tam="sm" />Já liberaram, verificar
+            </button>
+            <button class="btn" type="button" (click)="sessao.sair()">Sair</button>
+          </div>
         </div>
       </div>
-    </main>
+    </section>
   `,
   styles: `
-    main {
-      display: grid;
-      place-items: center;
-      min-height: 100dvh;
-      padding: 1.5rem;
-    }
-
-    .cartao {
-      max-width: 420px;
-      text-align: center;
-    }
-
-    .relogio {
-      display: block;
-      font-size: 2.5rem;
-      color: var(--primaria);
-      margin-bottom: 0.5rem;
-    }
-
-    .acoes {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.6rem;
-      justify-content: center;
-      margin-top: 1.25rem;
+    :host {
+      display: contents;
     }
   `,
 })

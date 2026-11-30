@@ -47,8 +47,8 @@ interface EstadoDoDrive {
                 <div>
                   <h2>O Google Drive da escola não está conectado</h2>
                   <p>
-                    Enquanto a conexão não é liberada, os arquivos continuam no Drive e as
-                    conversas seguem funcionando normalmente.
+                    Enquanto a conexão não é liberada, os arquivos continuam no Drive e as conversas
+                    seguem funcionando normalmente.
                   </p>
                 </div>
               </div>

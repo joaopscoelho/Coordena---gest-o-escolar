@@ -65,9 +65,7 @@ const CARGO: Record<string, string> = {
           }
 
           @if (sessao.erro()) {
-            <p class="aviso-erro" role="alert">
-              <co-i nome="alert" tam="sm" />{{ sessao.erro() }}
-            </p>
+            <p class="aviso-erro" role="alert"><co-i nome="alert" tam="sm" />{{ sessao.erro() }}</p>
           }
 
           @if (recado()) {
@@ -76,7 +74,8 @@ const CARGO: Record<string, string> = {
 
           <p class="fine">
             Cada pessoa entra com a conta institucional da escola, e o app usa as permissões que ela
-            já tem no Drive. O primeiro acesso de alguém novo fica aguardando a liberação da direção.
+            já tem no Drive. O primeiro acesso de alguém novo fica aguardando a liberação da
+            direção.
           </p>
         </div>
 
