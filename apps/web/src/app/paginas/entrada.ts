@@ -104,18 +104,13 @@ import { Icone } from '../ui/icone';
           <div #botaoDoGoogle class="botao-do-google"></div>
           @if (!googlePronto()) {
             <!--
-              Enquanto não há client ID, este botão fica no lugar do que o script
-              do Google desenha. Ele segue a especificação pública do Google para
-              o botão de entrada: 40px de altura, canto de 4px, borda #747775,
-              Roboto Medium 14px e a marca à esquerda, com 12px de folga.
+              Botão do próprio Coordena, de propósito: o botão padrão do Google,
+              com a marca registrada dele, quem desenha é o script do Google,
+              assim que houver client ID.
             -->
-            <button class="botao-google-padrao" type="button" (click)="avisarSobreOGoogle()">
-              @if (marca(); as arquivo) {
-                <img class="marca" [src]="arquivo" alt="" width="18" height="18" />
-              } @else {
-                <span class="marca sem-arquivo" aria-hidden="true"></span>
-              }
-              <span class="rotulo">Fazer login com o Google</span>
+            <button class="gbtn" type="button" (click)="avisarSobreOGoogle()">
+              <span class="g"><co-i nome="user" tam="sm" /></span>
+              Entrar com a conta Google da escola
             </button>
             @if (recado()) {
               <p class="fine">{{ recado() }}</p>
@@ -200,61 +195,7 @@ import { Icone } from '../ui/icone';
     }
 
     .botao-do-google:not(:empty) {
-      min-height: 40px;
-    }
-
-    /* Especificação pública do Google para o botão de entrada, tema claro. */
-    .botao-google-padrao {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      width: 100%;
-      height: 40px;
-      padding: 0 12px;
-      border: 1px solid #747775;
-      border-radius: 4px;
-      background: #ffffff;
-      color: #1f1f1f;
-      font-family: Roboto, var(--f-ui);
-      font-weight: 500;
-      font-size: 14px;
-      letter-spacing: 0.25px;
-      transition: background-color 0.15s;
-    }
-
-    .botao-google-padrao:hover {
-      background: #f7f8f8;
-    }
-
-    .botao-google-padrao:active {
-      background: #eff0f0;
-    }
-
-    .botao-google-padrao .marca {
-      width: 18px;
-      height: 18px;
-      flex: none;
-    }
-
-    /* Sem o arquivo da marca, um lugar neutro no mesmo tamanho: a marca do
-       Google não é desenhada por nós. */
-    .botao-google-padrao .marca.sem-arquivo {
-      border: 1px solid #dadce0;
-      border-radius: 50%;
-      background: #f1f3f4;
-    }
-
-    @media (prefers-color-scheme: dark) {
-      :host-context(:root:not([data-theme='light'])) .botao-google-padrao {
-        background: #131314;
-        border-color: #8e918f;
-        color: #e3e3e3;
-      }
-
-      :host-context(:root:not([data-theme='light'])) .botao-google-padrao:hover {
-        background: #1e1f20;
-      }
+      min-height: 44px;
     }
 
     .warnbox {
@@ -274,38 +215,11 @@ export class Entrada implements AfterViewInit {
   protected readonly mostrarSenha = signal(false);
   protected readonly googlePronto = signal(false);
 
-  /**
-   * Onde procurar a marca do Google, em ordem. O arquivo vem do kit oficial do
-   * Google (ver public/LEIA-ME-google-g.txt) e pode ser SVG ou PNG. Sem nenhum
-   * deles, o botão mostra um espaço neutro: a marca registrada não é desenhada
-   * aqui.
-   *
-   * A procura acontece antes de desenhar, e não por evento de erro na <img>,
-   * para não depender da ordem em que o navegador dispara os erros.
-   */
-  private readonly CAMINHOS_DA_MARCA = ['google-g.svg', 'google-g.png'];
-  protected readonly marca = signal<string | null>(null);
-
-  private async procurarMarca(): Promise<void> {
-    for (const caminho of this.CAMINHOS_DA_MARCA) {
-      const existe = await new Promise<boolean>((resolver) => {
-        const imagem = new Image();
-        imagem.onload = () => resolver(true);
-        imagem.onerror = () => resolver(false);
-        imagem.src = caminho;
-      });
-      if (existe) {
-        this.marca.set(caminho);
-        return;
-      }
-    }
-  }
   protected readonly recado = signal<string | null>(null);
   protected readonly nomeDaEscola = signal('Escola Estadual');
 
   constructor() {
     void this.carregarNomeDaEscola();
-    void this.procurarMarca();
   }
 
   private async carregarNomeDaEscola(): Promise<void> {

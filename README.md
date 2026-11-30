@@ -114,12 +114,11 @@ permissões que a pessoa já tem no Drive. Depende de a SEE-MG liberar o Coorden
 no Google Workspace da rede (ver `docs/escopo.md`, seção 11).
 
 Com o client ID preenchido em `apps/web/src/ambiente/ambiente.ts`, quem desenha o
-botão é o próprio script do Google: marca, texto e tema escuro vêm dele e seguem
-mudando junto com as regras do Google. Sem o client ID, a tela mostra um botão
-na mesma especificação publicada — 40px de altura, canto de 4px, borda `#747775`,
-Roboto Medium 14px — com um espaço neutro no lugar da marca registrada. Para pôr
-a marca oficial ali sem configurar o client ID, veja
-`apps/web/public/LEIA-ME-google-g.txt`.
+botão é o próprio script do Google: a marca, o texto e o tema escuro vêm dele e
+seguem as diretrizes de marca do Google, que pedem que ninguém recrie o ícone.
+Sem o client ID, a tela mostra um botão do próprio Coordena, com o ícone de
+pessoa, escrito "Entrar com a conta Google da escola" — honesto quanto ao que
+ele faz hoje, e sem imitar a marca de ninguém.
 
 Para montar uma instalação de teste com dados fictícios:
 

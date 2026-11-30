@@ -22,7 +22,6 @@
               }
             ],
             "styles": [
-              "@fontsource/roboto/500.css",
               "@fontsource/atkinson-hyperlegible-next/400.css",
               "@fontsource/atkinson-hyperlegible-next/500.css",
               "@fontsource/atkinson-hyperlegible-next/600.css",
