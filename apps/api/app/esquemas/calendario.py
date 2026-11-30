@@ -1,4 +1,4 @@
-"""Esquemas do calendário letivo e das faltas justificadas (fase 3)."""
+"""Esquemas do calendário letivo e das faltas justificadas."""
 
 from datetime import date, datetime, time
 

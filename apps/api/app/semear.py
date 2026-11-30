@@ -20,6 +20,13 @@ from openpyxl import Workbook
 from sqlalchemy import select
 
 from app.core import senha as cofre
+from app.modelos.arquivo import (
+    AlvoDaPermissao,
+    Arquivo,
+    PapelNoArquivo,
+    PermissaoDeArquivo,
+    TipoDeArquivo,
+)
 from app.core.perfis import Perfil
 from app.core.tempo import agora_utc
 from app.db.base import Base
@@ -217,6 +224,162 @@ def _planilha_de_frequencia(
     return memoria.getvalue()
 
 
+def semear_arquivos(sessao, escola, usuarios, turmas) -> None:
+    """Pastas do Drive compartilhado da escola, com os compartilhamentos reais.
+
+    Os compartilhamentos é que fazem a aba Arquivos contar a história do produto:
+    o professor não enxerga a pasta da direção, enxerga a lista da sua turma, e
+    esbarra num cadeado na pasta de atestados — que é dado de saúde de menor e
+    fica com a secretaria e a direção (LGPD, e seção 9 do escopo).
+    """
+    direcao = usuarios["direcao@exemplo.test"]
+    vice = usuarios["vice@exemplo.test"]
+    especialista = usuarios["especialista@exemplo.test"]
+    secretaria = usuarios["secretaria@exemplo.test"]
+
+    def pasta(nome, dentro_de=None, ordem=0, permissoes=(), herda=True):
+        item = Arquivo(
+            escola_id=escola.id,
+            pasta_id=dentro_de.id if dentro_de else None,
+            nome=nome,
+            tipo=TipoDeArquivo.PASTA,
+            ordem=ordem,
+            herda_permissao=herda,
+        )
+        sessao.add(item)
+        sessao.flush()
+        for permissao in permissoes:
+            permissao.arquivo_id = item.id
+            sessao.add(permissao)
+        sessao.flush()
+        return item
+
+    def arquivo(nome, tipo, dentro_de, por, dias_atras, ordem=0, permissoes=()):
+        item = Arquivo(
+            escola_id=escola.id,
+            pasta_id=dentro_de.id,
+            nome=nome,
+            tipo=tipo,
+            ordem=ordem,
+            atualizado_por_id=por.id,
+            atualizado_em=agora_utc() - timedelta(days=dias_atras),
+        )
+        sessao.add(item)
+        sessao.flush()
+        for permissao in permissoes:
+            permissao.arquivo_id = item.id
+            sessao.add(permissao)
+        sessao.flush()
+        return item
+
+    def de(pessoa, papel=PapelNoArquivo.EDITOR):
+        return PermissaoDeArquivo(alvo=AlvoDaPermissao.PESSOA, pessoa_id=pessoa.id, papel=papel)
+
+    def para_o_perfil(perfil, papel=PapelNoArquivo.LEITOR):
+        return PermissaoDeArquivo(alvo=AlvoDaPermissao.PERFIL, perfil=str(perfil), papel=papel)
+
+    def para_a_turma(turma, papel=PapelNoArquivo.EDITOR):
+        return PermissaoDeArquivo(alvo=AlvoDaPermissao.TURMA, turma_id=turma.id, papel=papel)
+
+    def para_a_equipe(papel=PapelNoArquivo.LEITOR):
+        return PermissaoDeArquivo(alvo=AlvoDaPermissao.EQUIPE, papel=papel)
+
+    raiz = pasta(f"Drive da {escola.nome}")
+
+    # 01 Direção: só a direção.
+    direcao_pasta = pasta("01 Direção", raiz, 1, [de(direcao), de(vice)])
+    atas = pasta("Atas do Colegiado", direcao_pasta, 1)
+    arquivo("Ata do Colegiado - novembro.docx", TipoDeArquivo.DOCUMENTO, atas, direcao, 1)
+    arquivo("Ata do Colegiado - outubro.docx", TipoDeArquivo.DOCUMENTO, atas, direcao, 30, 1)
+    arquivo(
+        "Caixa Escolar 2026 - prestação de contas.xlsx",
+        TipoDeArquivo.PLANILHA, direcao_pasta, direcao, 6, 2,
+    )
+    arquivo("Plano de gestão 2026.pdf", TipoDeArquivo.PDF, direcao_pasta, direcao, 120, 3)
+
+    # 02 Secretaria: a equipe lê a pasta, mas os atestados ficam restritos.
+    sec = pasta(
+        "02 Secretaria", raiz, 2,
+        [de(direcao), de(secretaria), para_a_equipe(PapelNoArquivo.LEITOR)],
+    )
+    listas = pasta("Listas de turma", sec, 1)
+    for indice, turma in enumerate(turmas):
+        arquivo(
+            f"Lista {turma.nome_exibicao}.pdf",
+            TipoDeArquivo.PDF, listas, secretaria, 40 - indice, indice,
+        )
+    exportacoes = pasta("Exportações do SIMADE e do DED+", sec, 2)
+    arquivo(
+        "Relatório de frequência por turma.xlsx",
+        TipoDeArquivo.PLANILHA, exportacoes, secretaria, 0,
+    )
+    # Dado de saúde de menor: fora do alcance de quem não precisa dele.
+    atestados = pasta(
+        "Atestados e justificativas 2026", sec, 3,
+        herda=False,
+        permissoes=[
+            PermissaoDeArquivo(alvo=AlvoDaPermissao.PESSOA, pessoa_id=direcao.id,
+                               papel=PapelNoArquivo.EDITOR),
+            PermissaoDeArquivo(alvo=AlvoDaPermissao.PESSOA, pessoa_id=secretaria.id,
+                               papel=PapelNoArquivo.EDITOR),
+            PermissaoDeArquivo(alvo=AlvoDaPermissao.PESSOA, pessoa_id=especialista.id,
+                               papel=PapelNoArquivo.LEITOR),
+        ],
+    )
+    arquivo("Atestados - novembro.pdf", TipoDeArquivo.PDF, atestados, secretaria, 0)
+    arquivo("Atestados - outubro.pdf", TipoDeArquivo.PDF, atestados, secretaria, 31, 1)
+    arquivo(
+        "Modelo de declaração de vínculo.docx", TipoDeArquivo.DOCUMENTO, sec, secretaria, 90, 4
+    )
+
+    # 03 Pedagógico: a direção e a especialista editam, os professores leem.
+    pedagogico = pasta(
+        "03 Pedagógico", raiz, 3,
+        [de(direcao), de(especialista), para_o_perfil(Perfil.PROFESSOR)],
+    )
+    arquivo(
+        "Plano de Intervenção Pedagógica 2026.docx",
+        TipoDeArquivo.DOCUMENTO, pedagogico, especialista, 12,
+    )
+    arquivo("Calendário escolar 2026.pdf", TipoDeArquivo.PDF, pedagogico, especialista, 200, 1)
+    arquivo(
+        "Modelo de plano de aula.docx", TipoDeArquivo.DOCUMENTO, pedagogico, especialista, 150, 2
+    )
+
+    # 04 Turmas: cada professor edita a pasta das turmas em que leciona.
+    turmas_pasta = pasta("04 Turmas", raiz, 4, [de(direcao), de(especialista)])
+    for indice, turma in enumerate(turmas):
+        da_turma = pasta(turma.nome_exibicao, turmas_pasta, indice, [para_a_turma(turma)])
+        arquivo(
+            f"Notas do 3º trimestre - {turma.nome_exibicao}.xlsx",
+            TipoDeArquivo.PLANILHA, da_turma, especialista, 3,
+        )
+        avaliacoes = pasta("Avaliações", da_turma, 1)
+        arquivo(
+            f"Prova do 3º trimestre - {turma.nome_exibicao}.pdf",
+            TipoDeArquivo.PDF, avaliacoes, especialista, 9,
+        )
+
+    # 05 Comunicados: a direção publica, a equipe lê.
+    comunicados_pasta = pasta("05 Comunicados", raiz, 5, [de(direcao), para_a_equipe()])
+    arquivo(
+        "Comunicado 14-2026 - Conselho de classe.pdf",
+        TipoDeArquivo.PDF, comunicados_pasta, direcao, 1,
+    )
+    arquivo("Regimento escolar.pdf", TipoDeArquivo.PDF, comunicados_pasta, direcao, 300, 1)
+
+    # 06 Reuniões: a equipe inteira escreve.
+    reunioes = pasta("06 Reuniões", raiz, 6, [para_a_equipe(PapelNoArquivo.EDITOR)])
+    arquivo(
+        "Pauta da reunião pedagógica.docx", TipoDeArquivo.DOCUMENTO, reunioes, especialista, 1
+    )
+    arquivo(
+        "Registro das reuniões 2026.docx", TipoDeArquivo.DOCUMENTO, reunioes, especialista, 8, 1
+    )
+
+    sessao.flush()
+
+
 def semear() -> None:  # noqa: PLR0915
     Base.metadata.create_all(obter_engine())
     sessao = obter_fabrica()()
@@ -294,6 +457,9 @@ def semear() -> None:  # noqa: PLR0915
     for usuario in usuarios.values():
         servico_de_conversas.sincronizar_conversas(sessao, usuario)
     sessao.flush()
+
+    # ------------------------------------------------------------- arquivos
+    semear_arquivos(sessao, escola, usuarios, turmas)
 
     # ------------------------------------------------------------- calendário
     # Calendário 2026 da rede (RN09): início 4/2, recessos em julho e outubro,

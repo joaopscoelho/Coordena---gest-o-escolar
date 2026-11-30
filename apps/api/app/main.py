@@ -20,6 +20,7 @@ from app.core.seguranca import (
 from app.rotas import (
     alunos,
     anexos,
+    arquivos,
     auth,
     avisos,
     calendario,
@@ -117,4 +118,5 @@ app.include_router(avisos.rotas)
 app.include_router(frequencia.rotas)
 app.include_router(calendario.rotas)
 app.include_router(importacoes.rotas)
+app.include_router(arquivos.rotas)
 app.include_router(ws.rotas)

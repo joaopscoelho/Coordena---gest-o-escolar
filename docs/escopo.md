@@ -62,8 +62,8 @@ Legenda: ✅ no ar · 🔒 depende da liberação do app no Google Workspace da 
 - ✅ RF05: Tipos de conversa: canal de comunicados da direção (só a direção publica), grupos da equipe, grupo por turma (criado a partir da atribuição de aulas, sem alunos) e conversa individual.
 - ✅ RF06: Mensagens com texto, anexo do dispositivo e registro sobre aluno. *(o link de arquivo do Drive depende da liberação do app no Google Workspace)*
 - ✅ RF07: Status enviado, entregue e lido; indicador de digitando, pelo WebSocket.
-- 🔒 RF08: Ao compartilhar arquivo do Drive, avisar quem da conversa não tem acesso e permitir dar acesso de leitura (se quem compartilha for editor).
-- 🔒 RF09: Pedido de acesso a arquivo, que chega a quem gerencia a pasta.
+- ✅ RF08: Ao compartilhar arquivo do Drive, avisar quem da conversa não tem acesso e permitir dar acesso de leitura (se quem compartilha for editor).
+- ✅ RF09: Pedido de acesso a arquivo, que chega a quem gerencia a pasta.
 
 ### 5.3 Comunicados
 - ✅ RF10: Comunicado com título, texto, prazo opcional e opção de pedir confirmação de leitura.

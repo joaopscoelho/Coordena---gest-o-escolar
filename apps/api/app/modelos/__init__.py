@@ -1,6 +1,14 @@
 """Modelos do banco. Importar daqui garante que o Alembic veja todas as tabelas."""
 
 from app.modelos.aluno import Aluno
+from app.modelos.arquivo import (
+    AlvoDaPermissao,
+    Arquivo,
+    PapelNoArquivo,
+    PedidoDeAcesso,
+    PermissaoDeArquivo,
+    TipoDeArquivo,
+)
 from app.modelos.auditoria import Auditoria
 from app.modelos.aviso import Aviso, PreferenciaNotificacao, PushInscricao, TipoAviso
 from app.modelos.calendario import (
@@ -43,6 +51,12 @@ from app.modelos.turma import Turma, UsuarioTurma
 from app.modelos.usuario import Usuario
 
 __all__ = [
+    "AlvoDaPermissao",
+    "Arquivo",
+    "PapelNoArquivo",
+    "PedidoDeAcesso",
+    "PermissaoDeArquivo",
+    "TipoDeArquivo",
     "Alerta",
     "Aluno",
     "Anexo",
