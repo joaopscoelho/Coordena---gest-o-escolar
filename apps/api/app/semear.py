@@ -143,13 +143,16 @@ def _perfil_de_faltas(dias_letivos: int) -> tuple[int, int, int]:
     de propósito para a demonstração mostrar os cinco tipos de alerta.
     """
     sorte = ALEATORIO.random()
-    if sorte < 0.62:  # frequência tranquila, bem abaixo do limite legal
+    if sorte < 0.55:  # frequência tranquila, bem abaixo do limite legal
         faltas = ALEATORIO.randint(0, int(dias_letivos * 0.05))
         seguidas = ALEATORIO.randint(0, 1)
-    elif sorte < 0.82:  # chega perto dos 7,5% que acionam o Conselho Tutelar
+    elif sorte < 0.74:  # chega perto dos 7,5% que acionam o Conselho Tutelar
         faltas = ALEATORIO.randint(int(dias_letivos * 0.055), int(dias_letivos * 0.09))
         seguidas = ALEATORIO.randint(0, 3)
-    elif sorte < 0.94:  # risco de reprovação
+    elif sorte < 0.88:  # passou dos 7,5%, mas ainda está acima dos 75%
+        faltas = ALEATORIO.randint(int(dias_letivos * 0.105), int(dias_letivos * 0.23))
+        seguidas = ALEATORIO.randint(0, 4)
+    elif sorte < 0.96:  # risco de reprovação
         faltas = ALEATORIO.randint(int(dias_letivos * 0.26), int(dias_letivos * 0.38))
         seguidas = ALEATORIO.randint(2, 6)
     else:  # parou de vir
